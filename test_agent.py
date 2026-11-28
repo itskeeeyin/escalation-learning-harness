@@ -96,10 +96,17 @@ class TrajectoryTests(unittest.TestCase):
                 calls=[{"name": "not_a_tool"}, {"name": "complete_run"}],
                 checkpoint_path=Path(tmp) / "unknown.json",
             )
-        self.assertEqual(unknown["outcome"]["failure_class"], None)
-        self.assertTrue(unknown["outcome"]["completed"])
-        classes = [step["failure_class"] for step in unknown["steps"]]
+        classes = [step.get("failure_class") for step in unknown["steps"]]
         self.assertIn(UnknownTool.__name__, classes)
+        self.assertLess(classes.index(UnknownTool.__name__), classes.index("CaseIncomplete"))
+        incomplete = next(step for step in unknown["steps"] if step.get("failure_class") == "CaseIncomplete")
+        self.assertIn("complete_run is blocked", incomplete["result"])
+        self.assertIn("confirm_priority", incomplete["result"])
+        self.assertIn("approve_draft", incomplete["result"])
+        self.assertIn("confirm_recovery", incomplete["result"])
+        self.assertIn("verify_change", incomplete["result"])
+        self.assertIsNot(unknown["outcome"].get("completed"), True)
+        self.assertEqual(unknown["outcome"]["failure_class"], ModelNoToolCall.__name__)
 
     def test_model_no_tool_call(self):
         with tempfile.TemporaryDirectory() as tmp:
