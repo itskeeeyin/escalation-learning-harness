@@ -17,6 +17,7 @@ from agent.failures import (
     AgentFailure,
     CostBudgetExceeded,
     CaseIncomplete,
+    EffectivenessUnconfirmed,
     ModelNoToolCall,
     ObligationsOpen,
     PolicyGate,
@@ -42,7 +43,9 @@ SYSTEM = (
     "Make one tool call per turn unless the calls are independent reads. "
     "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8. "
     "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, verify every required change, propose and approve and dry-run the customer update, close_case, then complete_run. "
-    "complete_run is rejected until every one of those is done."
+    "complete_run is rejected until every one of those is done. "
+    "Engineering verification order is return_engineering_proof, then resubmit_engineering_proof, then verify_change for ENG. "
+    "verify_change before the resubmit is rejected and names resubmit_engineering_proof."
 )
 
 
@@ -285,7 +288,7 @@ class AgentLoop:
                         decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed)):
                         turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)

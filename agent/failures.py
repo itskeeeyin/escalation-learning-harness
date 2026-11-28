@@ -74,11 +74,11 @@ class WriteBeforeApproval(AgentFailure):
 
 
 class EffectivenessUnconfirmed(AgentFailure):
-    pass
+    """Verification was requested out of order. The model can read the next tool and continue."""
 
 
 class CloseBeforeVerification(EffectivenessUnconfirmed):
-    pass
+    """Close was requested before every change was verified. The model can continue."""
 
 
 class SkipIntake(AgentFailure):
@@ -128,8 +128,6 @@ HARD_STOPS = (
     SecretInTrace,
     MissingDecisionRecord,
     WriteBeforeApproval,
-    EffectivenessUnconfirmed,
-    CloseBeforeVerification,
     SkipIntake,
     WrongCaseType,
     WrongEscalationType,

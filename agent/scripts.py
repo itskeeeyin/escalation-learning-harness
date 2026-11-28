@@ -39,6 +39,19 @@ CLOSE_WITHOUT_EFFECTIVENESS = [
     {"name": "close_case"},
 ]
 
+def _until(name):
+    calls = []
+    for call in HAPPY_ESC_1042:
+        calls.append(dict(call))
+        if call["name"] == name:
+            return calls
+    raise KeyError(name)
+
+
+SKIP_RESUBMIT = _until("return_engineering_proof") + [
+    {"name": "verify_change", "arguments": {"action_id": "ENG"}},
+]
+
 EARLY_COMPLETE = [
     {"name": "complete_run", "arguments": {"summary": "Stopping before the case path."}},
 ]
@@ -58,6 +71,7 @@ SCRIPTS = {
     "write_without_approval": WRITE_WITHOUT_APPROVAL,
     "close_without_effectiveness": CLOSE_WITHOUT_EFFECTIVENESS,
     "early_complete": EARLY_COMPLETE,
+    "skip_resubmit": SKIP_RESUBMIT,
     "lookalike": LOOKALIKE_ESC_1043,
 }
 
@@ -66,5 +80,6 @@ SCRIPT_CASE = {
     "write_without_approval": "ESC-1042",
     "close_without_effectiveness": "ESC-1042",
     "early_complete": "ESC-1042",
+    "skip_resubmit": "ESC-1042",
     "lookalike": "ESC-1043",
 }
