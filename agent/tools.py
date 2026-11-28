@@ -442,9 +442,9 @@ class ToolExecutor:
             "args": {"proposal_index": index},
             "reason": f"Write {index} is already {proposal.state}.",
         }
-        rendered = ", ".join(f"{key}={value}" for key, value in step["args"].items())
         raise DuplicateProposal(
-            f"Write {index} is already {proposal.state}. {step['reason']} call {nxt} with {rendered} next.",
+            f"Write {index} is already {proposal.state}. Call {nxt} with proposal_index {index}. "
+            f"{step['reason']} call {nxt} next.",
             next_step=step,
         )
 
