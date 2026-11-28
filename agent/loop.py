@@ -11,20 +11,25 @@ from pathlib import Path
 
 from integrations.base import WriteProposal
 
+from agent.checklist import checklist_record, publish_checklist
 from agent.checkpoint import dumps_checkpoint, export_harness, load_checkpoint
 from agent.failures import (
     HARD_STOPS,
     AgentFailure,
     CostBudgetExceeded,
     CaseIncomplete,
+    DuplicateProposal,
     EffectivenessUnconfirmed,
     ModelNoToolCall,
     ObligationsOpen,
     PolicyGate,
     PostCloseCallIgnored,
     RepeatedGateLoop,
+    SkipIntake,
+    StepAlreadyDone,
     StepBudgetExceeded,
     UnknownTool,
+    WriteAlreadyApproved,
 )
 from agent.model import ScriptedModel
 from agent.scripts import SCRIPT_CASE, SCRIPTS
@@ -41,8 +46,10 @@ SYSTEM = (
     "Those two arguments are removed before the tool runs. "
     "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
     "Make one tool call per turn unless the calls are independent reads. "
-    "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8. "
-    "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, verify every required change, propose and approve and dry-run the customer update, close_case, then complete_run. "
+    "Example: call read_case_evidence with arguments reason 'The case evidence ids come before classification.' and confidence 0.8. "
+    "confidence is a number from 0 to 1. A numeric string, a percent, or high, medium, or low is accepted. "
+    "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, match_recurrence, then match_known_error before any other case-path tool, verify every required change including EXEC, propose and approve and dry-run the customer update, close_case, then complete_run. "
+    "Do not call a tool again after that step is already complete. "
     "complete_run is rejected until every one of those is done. "
     "Engineering verification order is return_engineering_proof, then resubmit_engineering_proof, then verify_change for ENG. "
     "verify_change before the resubmit is rejected and names resubmit_engineering_proof."
@@ -167,6 +174,7 @@ class AgentLoop:
         extra = payload["executor"]
         self.executor.priority = extra.get("priority")
         self.executor.known_error = extra.get("known_error")
+        self.executor.recurrence_matched = bool(extra.get("recurrence_matched"))
         self.executor.kedb = list(extra.get("kedb") or [])
         self.executor.handoffs = dict(extra.get("handoffs") or {})
         self.model.index = payload["script_index"]
@@ -188,6 +196,7 @@ class AgentLoop:
             "executor": {
                 "priority": self.executor.priority,
                 "known_error": self.executor.known_error,
+                "recurrence_matched": self.executor.recurrence_matched,
                 "kedb": self.executor.kedb,
                 "handoffs": self.executor.handoffs,
             },
@@ -228,6 +237,7 @@ class AgentLoop:
                     failure_class="ModelRetry",
                 )
 
+            state = publish_checklist(self.messages, self.executor)
             try:
                 if isinstance(self.model, ScriptedModel):
                     turn = self.model.complete(self.messages, schemas)
@@ -250,6 +260,7 @@ class AgentLoop:
                 tokens=turn.prompt_tokens + turn.completion_tokens,
                 cost_usd=turn.cost_usd, latency_s=turn.latency_s,
                 decision=turn.decision, routing=turn.routing,
+                checklist=checklist_record(state),
             )
             if self.trace["totals"]["cost_usd"] > self.cost_budget:
                 failure = CostBudgetExceeded(
@@ -286,10 +297,13 @@ class AgentLoop:
                         name=call.name, arguments=call.arguments, result=str(exc),
                         failure_class=exc.failure_class,
                         decision=_tool_decision(turn.decision, call.name),
+                        next_step=getattr(exc, "next_step", None),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed, SkipIntake, WriteAlreadyApproved, DuplicateProposal, StepAlreadyDone)):
                         turn_hits.add((call.name, exc.failure_class))
+                        if hasattr(self.model, "note_outcome"):
+                            self.model.note_outcome(exc.failure_class)
                         continue
                     return self.finish(completed=False, failure=exc)
                 network = False if call.name == "execute_write" else None
@@ -299,6 +313,8 @@ class AgentLoop:
                     decision=_tool_decision(turn.decision, call.name),
                 )
                 self.messages.append(tool_wire(call, result))
+                if hasattr(self.model, "note_outcome"):
+                    self.model.note_outcome(None)
                 if call.name == "complete_run":
                     return self.finish(completed=True)
             tripped = _advance_gate_streak(self.gate_streak, turn_hits)

@@ -8,8 +8,9 @@ Messages name the gate. They do not include environment values or credentials.
 class AgentFailure(Exception):
     """Base class. ``failure_class`` is the class name, stable for traces and evals."""
 
-    def __init__(self, message):
+    def __init__(self, message, next_step=None):
         self.failure_class = type(self).__name__
+        self.next_step = next_step
         super().__init__(message)
 
 
@@ -73,6 +74,26 @@ class WriteBeforeApproval(AgentFailure):
     pass
 
 
+class WriteAlreadyApproved(AgentFailure):
+    """approve_write was called for a write that is already approved. The model can execute it."""
+
+
+class DuplicateProposal(AgentFailure):
+    """A propose tool repeated an open write. The model can approve or execute the existing one."""
+
+
+class StepAlreadyDone(AgentFailure):
+    """The tool's step is already complete. The model can call the next incomplete step."""
+
+
+class TraceFileMissing(AgentFailure):
+    """The audit command was given a path that is not a file."""
+
+
+class TraceMalformed(AgentFailure):
+    """A trace file is not a JSON object with a steps list."""
+
+
 class EffectivenessUnconfirmed(AgentFailure):
     """Verification was requested out of order. The model can read the next tool and continue."""
 
@@ -82,7 +103,7 @@ class CloseBeforeVerification(EffectivenessUnconfirmed):
 
 
 class SkipIntake(AgentFailure):
-    pass
+    """A tool ran before intake. The model can call record_intake and continue."""
 
 
 class WrongCaseType(AgentFailure):
@@ -128,7 +149,6 @@ HARD_STOPS = (
     SecretInTrace,
     MissingDecisionRecord,
     WriteBeforeApproval,
-    SkipIntake,
     WrongCaseType,
     WrongEscalationType,
     RepeatedGateLoop,

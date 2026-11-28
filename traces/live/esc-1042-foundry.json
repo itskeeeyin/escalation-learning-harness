@@ -20,8 +20,10 @@
     "failure_message": null,
     "impact": 2,
     "incident_state": "Closed",
-    "kedb": [],
-    "known_error": null,
+    "kedb": [
+      "KEDB-1042"
+    ],
+    "known_error": "KE-1042",
     "priority": "P2",
     "problem_state": "closed",
     "step_cap": 40,
@@ -112,22 +114,60 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "call_d9534a44a63d4093a9881ea7",
+            "id": "call_af9d01a0c8a84640984775fc",
             "name": "record_intake"
           }
         ]
       },
-      "cost_usd": 0.000341,
+      "checklist": {
+        "done": [],
+        "hash": "493f5dd9ce376f97",
+        "next": {
+          "args": {},
+          "tool": "record_intake"
+        },
+        "remaining": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000345,
       "decision": {
         "alternatives": [],
-        "reason": "Record intake for ESC-1042 case.",
+        "reason": "Record intake for ESC-1042 before priority classification.",
         "relied_on": "model text",
         "tool": "record_intake"
       },
       "failure_class": null,
       "index": 0,
       "kind": "model",
-      "latency_s": 1.878756,
+      "latency_s": 0.834171,
       "name": "foundry",
       "network": null,
       "result": "",
@@ -139,22 +179,23 @@
         "models": {
           "large": null,
           "small": {
-            "completion_tokens": 445,
-            "cost_usd": 0.000341,
+            "completion_tokens": 115,
+            "cost_usd": 0.000345,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5033
+            "prompt_tokens": 6439
           }
         },
         "routing_decision": "stay"
       },
-      "tokens": 5478
+      "timestamp": "2026-11-28T18:58:21Z",
+      "tokens": 6554
     },
     {
       "arguments": {},
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "Record intake for ESC-1042 case.",
+        "reason": "Record intake for ESC-1042 before priority classification.",
         "relied_on": "model text",
         "tool": "record_intake"
       },
@@ -165,6 +206,7 @@
       "name": "record_intake",
       "network": null,
       "result": "reveal applied. Stage is Coordinate. Revision is 1.",
+      "timestamp": "2026-11-28T18:58:21Z",
       "tokens": 0
     },
     {
@@ -175,22 +217,64 @@
               "impact": 2,
               "urgency": 1
             },
-            "id": "call_ea301d650bbd4d07ad08f486",
+            "id": "call_5c784a016be749918e46b5d9",
             "name": "classify_priority"
           }
         ]
       },
-      "cost_usd": 0.00028,
+      "checklist": {
+        "done": [
+          "record_intake"
+        ],
+        "hash": "ec976bd44f863db4",
+        "next": {
+          "args": {
+            "impact": 2,
+            "urgency": 1
+          },
+          "tool": "classify_priority"
+        },
+        "remaining": [
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000344,
       "decision": {
         "alternatives": [],
-        "reason": "ESC-1042 default impact 2 urgency 1",
+        "reason": "Classify priority based on impact 2 and urgency 1 per ESC-1042.",
         "relied_on": "model text",
         "tool": "classify_priority"
       },
       "failure_class": null,
       "index": 2,
       "kind": "model",
-      "latency_s": 0.590077,
+      "latency_s": 0.558266,
       "name": "foundry",
       "network": null,
       "result": "",
@@ -202,15 +286,16 @@
         "models": {
           "large": null,
           "small": {
-            "completion_tokens": 132,
-            "cost_usd": 0.00028,
+            "completion_tokens": 97,
+            "cost_usd": 0.000344,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5079
+            "prompt_tokens": 6493
           }
         },
         "routing_decision": "stay"
       },
-      "tokens": 5211
+      "timestamp": "2026-11-28T18:58:21Z",
+      "tokens": 6590
     },
     {
       "arguments": {
@@ -220,7 +305,7 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "ESC-1042 default impact 2 urgency 1",
+        "reason": "Classify priority based on impact 2 and urgency 1 per ESC-1042.",
         "relied_on": "model text",
         "tool": "classify_priority"
       },
@@ -231,66 +316,7 @@
       "name": "classify_priority",
       "network": null,
       "result": "Example matrix maps impact 2 and urgency 1 to P2.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_4c34aa99496c4b658b2d72f0",
-            "name": "confirm_priority"
-          }
-        ]
-      },
-      "cost_usd": 0.000262,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_priority"
-      },
-      "failure_class": null,
-      "index": 4,
-      "kind": "model",
-      "latency_s": 0.274647,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "confidence_missing_streak": 1,
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 21,
-            "cost_usd": 0.000262,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5148
-          }
-        },
-        "routing_decision": "confidence_missing"
-      },
-      "tokens": 5169
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_priority"
-      },
-      "failure_class": null,
-      "index": 5,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "confirm_priority",
-      "network": null,
-      "result": "confirm_priority applied. Stage is Coordinate. Revision is 2.",
+      "timestamp": "2026-11-28T18:58:21Z",
       "tokens": 0
     },
     {
@@ -298,25 +324,64 @@
         "tool_calls": [
           {
             "arguments": {
-              "escalation_type": "functional",
-              "team": "support"
+              "impact": 2,
+              "urgency": 1
             },
-            "id": "call_4d179bdf08db4d5a96a87794",
-            "name": "record_handoff"
+            "id": "call_42e94f6b780c4ea08a7a631f",
+            "name": "classify_priority"
           }
         ]
       },
-      "cost_usd": 0.000358,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)"
+        ],
+        "hash": "4103d7247e17df8a",
+        "next": {
+          "args": {},
+          "tool": "confirm_priority"
+        },
+        "remaining": [
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000692,
       "decision": {
         "alternatives": [],
-        "reason": "Record functional handoff from Support for ESC-1042",
+        "reason": "Map practice impact 2 and urgency 1 to priority per ESC-1042 matrix.",
         "relied_on": "model text",
-        "tool": "record_handoff"
+        "tool": "classify_priority"
       },
       "failure_class": null,
-      "index": 6,
+      "index": 4,
       "kind": "model",
-      "latency_s": 1.873289,
+      "latency_s": 1.0357,
       "name": "foundry",
       "network": null,
       "result": "",
@@ -328,15 +393,441 @@
         "models": {
           "large": null,
           "small": {
-            "completion_tokens": 491,
-            "cost_usd": 0.000358,
+            "completion_tokens": 176,
+            "cost_usd": 0.000692,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5195
+            "prompt_tokens": 13136
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:22Z",
+      "tokens": 13312
+    },
+    {
+      "arguments": {
+        "impact": 2,
+        "urgency": 1
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Map practice impact 2 and urgency 1 to priority per ESC-1042 matrix.",
+        "relied_on": "model text",
+        "tool": "classify_priority"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 5,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "classify_priority",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "Priority is not confirmed.",
+        "tool": "confirm_priority"
+      },
+      "result": "classify_priority is already complete. Priority is not confirmed. call confirm_priority next.",
+      "timestamp": "2026-11-28T18:58:22Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_5ab6130f2019456a856ff0a6",
+            "name": "confirm_priority"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)"
+        ],
+        "hash": "4103d7247e17df8a",
+        "next": {
+          "args": {},
+          "tool": "confirm_priority"
+        },
+        "remaining": [
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000354,
+      "decision": {
+        "alternatives": [],
+        "reason": "The priority has been classified as P2 based on impact 2 and urgency 1.",
+        "relied_on": "model text",
+        "tool": "confirm_priority"
+      },
+      "failure_class": null,
+      "index": 6,
+      "kind": "model",
+      "latency_s": 0.519181,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 113,
+            "cost_usd": 0.000354,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 6626
           }
         },
         "routing_decision": "stay"
       },
-      "tokens": 5686
+      "timestamp": "2026-11-28T18:58:23Z",
+      "tokens": 6739
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The priority has been classified as P2 based on impact 2 and urgency 1.",
+        "relied_on": "model text",
+        "tool": "confirm_priority"
+      },
+      "failure_class": null,
+      "index": 7,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "confirm_priority",
+      "network": null,
+      "result": "confirm_priority applied. Stage is Coordinate. Revision is 2.",
+      "timestamp": "2026-11-28T18:58:23Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_240a93617b3442338d7dc4fa",
+            "name": "confirm_priority"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority"
+        ],
+        "hash": "a9e0e549b6a4b99e",
+        "next": {
+          "args": {},
+          "tool": "approve_draft"
+        },
+        "remaining": [
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000737,
+      "decision": {
+        "alternatives": [],
+        "reason": "Priority already classified as P2, now confirming through the harness.",
+        "relied_on": "model text",
+        "tool": "confirm_priority"
+      },
+      "failure_class": null,
+      "index": 8,
+      "kind": "model",
+      "latency_s": 1.442263,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 339,
+            "cost_usd": 0.000737,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 13380
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:24Z",
+      "tokens": 13719
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Priority already classified as P2, now confirming through the harness.",
+        "relied_on": "model text",
+        "tool": "confirm_priority"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 9,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "confirm_priority",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "The customer draft is not approved.",
+        "tool": "approve_draft"
+      },
+      "result": "confirm_priority is already complete. The customer draft is not approved. call approve_draft next.",
+      "timestamp": "2026-11-28T18:58:24Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "chatcmpl-tool-abcee96f513b4e75",
+            "name": "approve_draft"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority"
+        ],
+        "hash": "a9e0e549b6a4b99e",
+        "next": {
+          "args": {},
+          "tool": "approve_draft"
+        },
+        "remaining": [
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.008246,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "approve_draft"
+      },
+      "failure_class": null,
+      "index": 10,
+      "kind": "model",
+      "latency_s": 4.127617,
+      "name": "foundry",
+      "network": null,
+      "result": "approve_draft",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 6,
+            "cost_usd": 0.007378,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 5251
+          },
+          "small": {
+            "completion_tokens": 969,
+            "cost_usd": 0.000868,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 13484
+          }
+        },
+        "routing_decision": "escalate:stall:confirm_priority"
+      },
+      "timestamp": "2026-11-28T18:58:28Z",
+      "tokens": 19710
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "approve_draft"
+      },
+      "failure_class": null,
+      "index": 11,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "approve_draft",
+      "network": null,
+      "result": "approve applied. Stage is Coordinate. Revision is 3.",
+      "timestamp": "2026-11-28T18:58:28Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "escalation_type": "functional",
+              "team": "support"
+            },
+            "id": "call_cabdd48c891a4fd8984a3746",
+            "name": "record_handoff"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "approve_draft"
+        ],
+        "hash": "ac3f2d7b57b0f4bf",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.00043,
+      "decision": {
+        "alternatives": [],
+        "reason": "Record functional support handoff as required by ESC-1042 sequence.",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 12,
+      "kind": "model",
+      "latency_s": 1.676485,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 457,
+            "cost_usd": 0.00043,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 6776
+          }
+        },
+        "routing_decision": "stay"
+      },
+      "timestamp": "2026-11-28T18:58:30Z",
+      "tokens": 7233
     },
     {
       "arguments": {
@@ -346,17 +837,18 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "Record functional handoff from Support for ESC-1042",
+        "reason": "Record functional support handoff as required by ESC-1042 sequence.",
         "relied_on": "model text",
         "tool": "record_handoff"
       },
       "failure_class": null,
-      "index": 7,
+      "index": 13,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "record_handoff",
       "network": null,
       "result": "Recorded a functional handoff for support. Open obligations: engineering functional handoff is open. Call record_handoff.; executive hierarchical handoff is open. Call record_handoff.; customer update write is open. Call propose_jira.",
+      "timestamp": "2026-11-28T18:58:30Z",
       "tokens": 0
     },
     {
@@ -367,42 +859,82 @@
               "escalation_type": "functional",
               "team": "engineering"
             },
-            "id": "call_033710e506194249a81ef2fd",
+            "id": "call_749a82bedf2241daa7c807ed",
             "name": "record_handoff"
           }
         ]
       },
-      "cost_usd": 0.000298,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "approve_draft"
+        ],
+        "hash": "2ec75193d52c7dc1",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.00078,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Record engineering functional handoff as part of ESC-1042 sequence.",
         "relied_on": "model text",
         "tool": "record_handoff"
       },
       "failure_class": null,
-      "index": 8,
+      "index": 14,
       "kind": "model",
-      "latency_s": 0.732195,
+      "latency_s": 2.016685,
       "name": "foundry",
       "network": null,
       "result": "",
       "routing": {
         "answered_by": "small",
-        "confidence_missing_streak": 1,
+        "confidence_missing_streak": 0,
         "escalation_reason": null,
         "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
           "large": null,
           "small": {
-            "completion_tokens": 166,
-            "cost_usd": 0.000298,
+            "completion_tokens": 454,
+            "cost_usd": 0.00078,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5299
+            "prompt_tokens": 13792
           }
         },
-        "routing_decision": "confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 5465
+      "timestamp": "2026-11-28T18:58:32Z",
+      "tokens": 14246
     },
     {
       "arguments": {
@@ -412,17 +944,18 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Record engineering functional handoff as part of ESC-1042 sequence.",
         "relied_on": "model text",
         "tool": "record_handoff"
       },
       "failure_class": null,
-      "index": 9,
+      "index": 15,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "record_handoff",
       "network": null,
       "result": "Recorded a functional handoff for engineering. Open obligations: executive hierarchical handoff is open. Call record_handoff.; customer update write is open. Call propose_jira.",
+      "timestamp": "2026-11-28T18:58:32Z",
       "tokens": 0
     },
     {
@@ -433,12 +966,51 @@
               "escalation_type": "hierarchical",
               "team": "executive"
             },
-            "id": "call_afce733f505147aba7f19dca",
+            "id": "chatcmpl-tool-bc9368a314550a0c",
             "name": "record_handoff"
           }
         ]
       },
-      "cost_usd": 0.000298,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "approve_draft"
+        ],
+        "hash": "ec7326481ac3b1ea",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.008468,
       "decision": {
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
@@ -446,29 +1018,35 @@
         "tool": "record_handoff"
       },
       "failure_class": null,
-      "index": 10,
+      "index": 16,
       "kind": "model",
-      "latency_s": 0.568714,
+      "latency_s": 3.006141,
       "name": "foundry",
       "network": null,
-      "result": "",
+      "result": "record_handoff",
       "routing": {
-        "answered_by": "small",
-        "confidence_missing_streak": 2,
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "answered_by": "large",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
+        "model_id": "zai-org/GLM-5.3",
         "models": {
-          "large": null,
+          "large": {
+            "completion_tokens": 23,
+            "cost_usd": 0.007671,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 5407
+          },
           "small": {
-            "completion_tokens": 141,
-            "cost_usd": 0.000298,
+            "completion_tokens": 492,
+            "cost_usd": 0.000797,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5391
+            "prompt_tokens": 13976
           }
         },
-        "routing_decision": "confidence_missing"
+        "routing_decision": "escalate:stall:record_handoff"
       },
-      "tokens": 5532
+      "timestamp": "2026-11-28T18:58:35Z",
+      "tokens": 19898
     },
     {
       "arguments": {
@@ -483,12 +1061,13 @@
         "tool": "record_handoff"
       },
       "failure_class": null,
-      "index": 11,
+      "index": 17,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "record_handoff",
       "network": null,
       "result": "Recorded a hierarchical handoff for executive. Open obligations: customer update write is open. Call propose_jira.",
+      "timestamp": "2026-11-28T18:58:35Z",
       "tokens": 0
     },
     {
@@ -496,259 +1075,100 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "chatcmpl-tool-82cabacf5e98cc7e",
-            "name": "approve_draft"
+            "id": "call_4a3577fcb41a4b7c830a41a9",
+            "name": "propose_jira"
           }
         ]
       },
-      "cost_usd": 0.005946,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_draft"
-      },
-      "failure_class": null,
-      "index": 12,
-      "kind": "model",
-      "latency_s": 1.251307,
-      "name": "foundry",
-      "network": null,
-      "result": "approve_draft",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 3,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 6,
-            "cost_usd": 0.005653,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4019
-          },
-          "small": {
-            "completion_tokens": 97,
-            "cost_usd": 0.000293,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5473
-          }
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft"
+        ],
+        "hash": "9889036763740ba2",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
         },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 9595
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_draft"
-      },
-      "failure_class": null,
-      "index": 13,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "approve_draft",
-      "network": null,
-      "result": "approve applied. Stage is Coordinate. Revision is 3.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "chatcmpl-tool-90cb6568be69252c",
-            "name": "load_recovery_evidence"
-          }
+        "remaining": [
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
         ]
       },
-      "cost_usd": 0.006023,
+      "cost_usd": 0.000762,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Propose a Jira task for the customer update write.",
         "relied_on": "model text",
-        "tool": "load_recovery_evidence"
-      },
-      "failure_class": null,
-      "index": 14,
-      "kind": "model",
-      "latency_s": 1.665905,
-      "name": "foundry",
-      "network": null,
-      "result": "load_recovery_evidence",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 4,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 8,
-            "cost_usd": 0.005693,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4041
-          },
-          "small": {
-            "completion_tokens": 269,
-            "cost_usd": 0.00033,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5520
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 9838
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "load_recovery_evidence"
-      },
-      "failure_class": null,
-      "index": 15,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "load_recovery_evidence",
-      "network": null,
-      "result": "load_resolution applied. Stage is Coordinate. Revision is 4.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "chatcmpl-tool-94f503b603fce6bc",
-            "name": "confirm_recovery"
-          }
-        ]
-      },
-      "cost_usd": 0.0061,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": null,
-      "index": 16,
-      "kind": "model",
-      "latency_s": 2.563587,
-      "name": "foundry",
-      "network": null,
-      "result": "confirm_recovery",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 5,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 6,
-            "cost_usd": 0.005719,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4066
-          },
-          "small": {
-            "completion_tokens": 511,
-            "cost_usd": 0.000381,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5570
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10153
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": null,
-      "index": 17,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "confirm_recovery",
-      "network": null,
-      "result": "confirm_recovery applied. Stage is Learn. Revision is 5.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "chatcmpl-tool-94aa3d8eb108f138",
-            "name": "run_learning"
-          }
-        ]
-      },
-      "cost_usd": 0.006062,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
+        "tool": "propose_jira"
       },
       "failure_class": null,
       "index": 18,
       "kind": "model",
-      "latency_s": 1.290384,
+      "latency_s": 1.275978,
       "name": "foundry",
       "network": null,
-      "result": "run_learning",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 6,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 6,
-            "cost_usd": 0.005751,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4089
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 151,
-            "cost_usd": 0.000311,
+            "completion_tokens": 275,
+            "cost_usd": 0.000762,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5616
+            "prompt_tokens": 14140
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 9862
+      "timestamp": "2026-11-28T18:58:36Z",
+      "tokens": 14415
     },
     {
       "arguments": {},
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Propose a Jira task for the customer update write.",
         "relied_on": "model text",
-        "tool": "run_learning"
+        "tool": "propose_jira"
       },
       "failure_class": null,
       "index": 19,
       "kind": "tool",
       "latency_s": 0.0,
-      "name": "run_learning",
+      "name": "propose_jira",
       "network": null,
-      "result": "learn applied. Stage is Learn. Revision is 6.",
+      "result": "Proposed Jira write 0. State is proposed. Open obligations: approval for the customer update write is open. Call approve_write.",
+      "timestamp": "2026-11-28T18:58:36Z",
       "tokens": 0
     },
     {
@@ -756,194 +1176,317 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "chatcmpl-tool-b3297683b2ccc2f2",
-            "name": "approve_plan"
+            "id": "call_c511bd0786bd4f81ad4ebb11",
+            "name": "propose_jira"
           }
         ]
       },
-      "cost_usd": 0.006133,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "propose_jira"
+        ],
+        "hash": "ecef307a59dce6d2",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000784,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Propose a Jira task for customer update.",
         "relied_on": "model text",
-        "tool": "approve_plan"
+        "tool": "propose_jira"
       },
       "failure_class": null,
       "index": 20,
       "kind": "model",
-      "latency_s": 1.892636,
+      "latency_s": 1.545824,
       "name": "foundry",
       "network": null,
-      "result": "approve_plan",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 7,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 6,
-            "cost_usd": 0.005782,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4111
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 340,
-            "cost_usd": 0.000351,
+            "completion_tokens": 353,
+            "cost_usd": 0.000784,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5660
+            "prompt_tokens": 14262
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 10117
+      "timestamp": "2026-11-28T18:58:38Z",
+      "tokens": 14615
     },
     {
       "arguments": {},
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Propose a Jira task for customer update.",
         "relied_on": "model text",
-        "tool": "approve_plan"
+        "tool": "propose_jira"
       },
-      "failure_class": null,
+      "failure_class": "DuplicateProposal",
       "index": 21,
       "kind": "tool",
       "latency_s": 0.0,
-      "name": "approve_plan",
+      "name": "propose_jira",
       "network": null,
-      "result": "approve_plan applied. Stage is Verify. Revision is 7.",
+      "next_step": {
+        "args": {
+          "proposal_index": 0
+        },
+        "reason": "Write 0 is already proposed.",
+        "tool": "approve_write"
+      },
+      "result": "Write 0 is already proposed. Call approve_write with proposal_index 0. Write 0 is already proposed. call approve_write next.",
+      "timestamp": "2026-11-28T18:58:38Z",
       "tokens": 0
     },
     {
       "arguments": {
         "tool_calls": [
           {
-            "arguments": {},
-            "id": "chatcmpl-tool-99c666b6bf4d8f9d",
-            "name": "load_completion_evidence"
+            "arguments": {
+              "proposal_index": 0
+            },
+            "id": "call_dce64b22d1f04950b2bd6abc",
+            "name": "approve_write"
           }
         ]
       },
-      "cost_usd": 0.006133,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "propose_jira"
+        ],
+        "hash": "ecef307a59dce6d2",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000761,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Approve the customer update Jira write.",
         "relied_on": "model text",
-        "tool": "load_completion_evidence"
+        "tool": "approve_write"
       },
       "failure_class": null,
       "index": 22,
       "kind": "model",
-      "latency_s": 1.313792,
+      "latency_s": 1.003019,
       "name": "foundry",
       "network": null,
-      "result": "load_completion_evidence",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 8,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 8,
-            "cost_usd": 0.005823,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4134
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 125,
-            "cost_usd": 0.00031,
+            "completion_tokens": 207,
+            "cost_usd": 0.000761,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5706
+            "prompt_tokens": 14384
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 9973
+      "timestamp": "2026-11-28T18:58:39Z",
+      "tokens": 14591
     },
     {
-      "arguments": {},
+      "arguments": {
+        "proposal_index": 0
+      },
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Approve the customer update Jira write.",
         "relied_on": "model text",
-        "tool": "load_completion_evidence"
+        "tool": "approve_write"
       },
       "failure_class": null,
       "index": 23,
       "kind": "tool",
       "latency_s": 0.0,
-      "name": "load_completion_evidence",
+      "name": "approve_write",
       "network": null,
-      "result": "load_proof applied. Stage is Verify. Revision is 8.",
+      "result": "Approved write 0. State is approved. It has not been sent. Open obligations: dry-run execution of the approved customer update is open. Call execute_write.",
+      "timestamp": "2026-11-28T18:58:39Z",
       "tokens": 0
     },
     {
       "arguments": {
         "tool_calls": [
           {
-            "arguments": {},
-            "id": "chatcmpl-tool-b47ded3310891d08",
-            "name": "return_engineering_proof"
+            "arguments": {
+              "proposal_index": 0
+            },
+            "id": "call_878ae04e5e7742c299d30cd3",
+            "name": "execute_write"
           }
         ]
       },
-      "cost_usd": 0.006201,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "propose_jira",
+          "approve_write(proposal_index=0)"
+        ],
+        "hash": "0fc099b9478d1706",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "execute_write(proposal_index=0)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.00097,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Dry-run the approved customer update.",
         "relied_on": "model text",
-        "tool": "return_engineering_proof"
+        "tool": "execute_write"
       },
       "failure_class": null,
       "index": 24,
       "kind": "model",
-      "latency_s": 1.859791,
+      "latency_s": 4.223411,
       "name": "foundry",
       "network": null,
-      "result": "return_engineering_proof",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 9,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 8,
-            "cost_usd": 0.005858,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4159
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 276,
-            "cost_usd": 0.000343,
+            "completion_tokens": 1214,
+            "cost_usd": 0.00097,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5755
+            "prompt_tokens": 14538
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 10198
+      "timestamp": "2026-11-28T18:58:43Z",
+      "tokens": 15752
     },
     {
-      "arguments": {},
+      "arguments": {
+        "proposal_index": 0
+      },
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Dry-run the approved customer update.",
         "relied_on": "model text",
-        "tool": "return_engineering_proof"
+        "tool": "execute_write"
       },
       "failure_class": null,
       "index": 25,
       "kind": "tool",
       "latency_s": 0.0,
-      "name": "return_engineering_proof",
-      "network": null,
-      "result": "return_proof applied. Stage is Verify. Revision is 9.",
+      "name": "execute_write",
+      "network": false,
+      "result": "Write 0 finished as dry_run. network=false. Open obligations: none.",
+      "timestamp": "2026-11-28T18:58:43Z",
       "tokens": 0
     },
     {
@@ -951,47 +1494,491 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "chatcmpl-tool-859f0a20677cb71c",
-            "name": "resubmit_engineering_proof"
+            "id": "call_b159662e35e74300a08f0b16",
+            "name": "load_recovery_evidence"
           }
         ]
       },
-      "cost_usd": 0.00622,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "e7e0850295bdbf93",
+        "next": {
+          "args": {},
+          "tool": "load_recovery_evidence"
+        },
+        "remaining": [
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000417,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Load recovery evidence as the next required step after execute_write.",
         "relied_on": "model text",
-        "tool": "resubmit_engineering_proof"
+        "tool": "load_recovery_evidence"
       },
       "failure_class": null,
       "index": 26,
       "kind": "model",
-      "latency_s": 1.313512,
+      "latency_s": 1.082199,
       "name": "foundry",
       "network": null,
-      "result": "resubmit_engineering_proof",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 10,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 10,
-            "cost_usd": 0.005902,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4184
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 138,
-            "cost_usd": 0.000318,
+            "completion_tokens": 255,
+            "cost_usd": 0.000417,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5803
+            "prompt_tokens": 7312
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "stay"
       },
-      "tokens": 10135
+      "timestamp": "2026-11-28T18:58:44Z",
+      "tokens": 7567
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Load recovery evidence as the next required step after execute_write.",
+        "relied_on": "model text",
+        "tool": "load_recovery_evidence"
+      },
+      "failure_class": null,
+      "index": 27,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "load_recovery_evidence",
+      "network": null,
+      "result": "load_resolution applied. Stage is Coordinate. Revision is 4.",
+      "timestamp": "2026-11-28T18:58:44Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_96c35eef23c34571ba6a65db",
+            "name": "load_recovery_evidence"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "db33654af0423eac",
+        "next": {
+          "args": {},
+          "tool": "confirm_recovery"
+        },
+        "remaining": [
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000798,
+      "decision": {
+        "alternatives": [],
+        "reason": "Load recovery evidence for case ESC-1042.",
+        "relied_on": "model text",
+        "tool": "load_recovery_evidence"
+      },
+      "failure_class": null,
+      "index": 28,
+      "kind": "model",
+      "latency_s": 1.444451,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 300,
+            "cost_usd": 0.000798,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 14750
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:46Z",
+      "tokens": 15050
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Load recovery evidence for case ESC-1042.",
+        "relied_on": "model text",
+        "tool": "load_recovery_evidence"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 29,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "load_recovery_evidence",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "Recovery is not confirmed.",
+        "tool": "confirm_recovery"
+      },
+      "result": "load_recovery_evidence is already complete. Recovery is not confirmed. call confirm_recovery next.",
+      "timestamp": "2026-11-28T18:58:46Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_c043e74f67d34959a0560a15",
+            "name": "confirm_recovery"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "db33654af0423eac",
+        "next": {
+          "args": {},
+          "tool": "confirm_recovery"
+        },
+        "remaining": [
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000801,
+      "decision": {
+        "alternatives": [],
+        "reason": "Customer recovery confirmed after load_recovery_evidence.",
+        "relied_on": "model text",
+        "tool": "confirm_recovery"
+      },
+      "failure_class": null,
+      "index": 30,
+      "kind": "model",
+      "latency_s": 1.380827,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 288,
+            "cost_usd": 0.000801,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 14862
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:47Z",
+      "tokens": 15150
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Customer recovery confirmed after load_recovery_evidence.",
+        "relied_on": "model text",
+        "tool": "confirm_recovery"
+      },
+      "failure_class": null,
+      "index": 31,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "confirm_recovery",
+      "network": null,
+      "result": "confirm_recovery applied. Stage is Learn. Revision is 5.",
+      "timestamp": "2026-11-28T18:58:47Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_7cde369f82ab466ba467d128",
+            "name": "match_recurrence"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "a324ca5df2c7325e",
+        "next": {
+          "args": {},
+          "tool": "run_learning"
+        },
+        "remaining": [
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000512,
+      "decision": {
+        "alternatives": [],
+        "reason": "Match recurrence history as required after confirm_recovery.",
+        "relied_on": "model text",
+        "tool": "match_recurrence"
+      },
+      "failure_class": null,
+      "index": 32,
+      "kind": "model",
+      "latency_s": 2.569252,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 693,
+            "cost_usd": 0.000512,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 7461
+          }
+        },
+        "routing_decision": "stay"
+      },
+      "timestamp": "2026-11-28T18:58:50Z",
+      "tokens": 8154
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Match recurrence history as required after confirm_recovery.",
+        "relied_on": "model text",
+        "tool": "match_recurrence"
+      },
+      "failure_class": null,
+      "index": 33,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "match_recurrence",
+      "network": null,
+      "result": "{\"sample\": true, \"matched\": [\"ESC-0987\", \"ESC-1011\"], \"excluded\": [\"ESC-1043\"]}",
+      "timestamp": "2026-11-28T18:58:50Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_4cdcd854ace64e0490bb98a4",
+            "name": "match_known_error"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "60e34e828ca49cf1",
+        "next": {
+          "args": {},
+          "tool": "match_known_error"
+        },
+        "remaining": [
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000785,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "match_known_error"
+      },
+      "failure_class": null,
+      "index": 34,
+      "kind": "model",
+      "latency_s": 1.140965,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 1,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 150,
+            "cost_usd": 0.000785,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15100
+          }
+        },
+        "routing_decision": "confidence_missing"
+      },
+      "timestamp": "2026-11-28T18:58:51Z",
+      "tokens": 15250
     },
     {
       "arguments": {},
@@ -1000,15 +1987,531 @@
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
         "relied_on": "model text",
-        "tool": "resubmit_engineering_proof"
+        "tool": "match_known_error"
       },
       "failure_class": null,
-      "index": 27,
+      "index": 35,
       "kind": "tool",
       "latency_s": 0.0,
-      "name": "resubmit_engineering_proof",
+      "name": "match_known_error",
       "network": null,
-      "result": "resubmit_proof applied. Stage is Verify. Revision is 10.",
+      "result": "Matched known error KE-1042 and KEDB-1042 for draft discard on template authoring.",
+      "timestamp": "2026-11-28T18:58:51Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_ed2d2adec8234c5398218d1f",
+            "name": "match_known_error"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "4440bd734dc6d2a2",
+        "next": {
+          "args": {},
+          "tool": "run_learning"
+        },
+        "remaining": [
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000847,
+      "decision": {
+        "alternatives": [],
+        "reason": "Match known error for draft discard on template authoring.",
+        "relied_on": "model text",
+        "tool": "match_known_error"
+      },
+      "failure_class": null,
+      "index": 36,
+      "kind": "model",
+      "latency_s": 2.006772,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 431,
+            "cost_usd": 0.000847,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15218
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:53Z",
+      "tokens": 15649
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Match known error for draft discard on template authoring.",
+        "relied_on": "model text",
+        "tool": "match_known_error"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 37,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "match_known_error",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "run_learning requires recovery confirmed.",
+        "tool": "run_learning"
+      },
+      "result": "match_known_error is already complete. run_learning requires recovery confirmed. call run_learning next.",
+      "timestamp": "2026-11-28T18:58:53Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_6935efa2c5f74f9987272d4e",
+            "name": "run_learning"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "4440bd734dc6d2a2",
+        "next": {
+          "args": {},
+          "tool": "run_learning"
+        },
+        "remaining": [
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000797,
+      "decision": {
+        "alternatives": [],
+        "reason": "Recovery confirmed, proceed to run recurrence and routing after recovery.",
+        "relied_on": "model text",
+        "tool": "run_learning"
+      },
+      "failure_class": null,
+      "index": 38,
+      "kind": "model",
+      "latency_s": 0.779927,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 153,
+            "cost_usd": 0.000797,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15326
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:53Z",
+      "tokens": 15479
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Recovery confirmed, proceed to run recurrence and routing after recovery.",
+        "relied_on": "model text",
+        "tool": "run_learning"
+      },
+      "failure_class": null,
+      "index": 39,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "run_learning",
+      "network": null,
+      "result": "learn applied. Stage is Learn. Revision is 6.",
+      "timestamp": "2026-11-28T18:58:53Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_4e2c827c963c4a6e91346191",
+            "name": "approve_plan"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "return_engineering_proof",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "b4ff20b096d1a571",
+        "next": {
+          "args": {},
+          "tool": "approve_plan"
+        },
+        "remaining": [
+          "approve_plan",
+          "load_completion_evidence",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000842,
+      "decision": {
+        "alternatives": [],
+        "reason": "Approve the follow-up plan and assign changes after learning.",
+        "relied_on": "model text",
+        "tool": "approve_plan"
+      },
+      "failure_class": null,
+      "index": 40,
+      "kind": "model",
+      "latency_s": 1.756591,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 358,
+            "cost_usd": 0.000842,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15412
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:55Z",
+      "tokens": 15770
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Approve the follow-up plan and assign changes after learning.",
+        "relied_on": "model text",
+        "tool": "approve_plan"
+      },
+      "failure_class": null,
+      "index": 41,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "approve_plan",
+      "network": null,
+      "result": "approve_plan applied. Stage is Verify. Revision is 7.",
+      "timestamp": "2026-11-28T18:58:55Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_ffd4b7d08ba445cc91ae1ac8",
+            "name": "approve_plan"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "e2f79c3e9a625e98",
+        "next": {
+          "args": {},
+          "tool": "load_completion_evidence"
+        },
+        "remaining": [
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000841,
+      "decision": {
+        "alternatives": [],
+        "reason": "Approve the follow-up plan and assign the changes.",
+        "relied_on": "model text",
+        "tool": "approve_plan"
+      },
+      "failure_class": null,
+      "index": 42,
+      "kind": "model",
+      "latency_s": 1.684123,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 326,
+            "cost_usd": 0.000841,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15512
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:57Z",
+      "tokens": 15838
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Approve the follow-up plan and assign the changes.",
+        "relied_on": "model text",
+        "tool": "approve_plan"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 43,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "approve_plan",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "Completion evidence is not loaded.",
+        "tool": "load_completion_evidence"
+      },
+      "result": "approve_plan is already complete. Completion evidence is not loaded. call load_completion_evidence next.",
+      "timestamp": "2026-11-28T18:58:57Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_746516fb661f49fa8f426af0",
+            "name": "load_completion_evidence"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "e2f79c3e9a625e98",
+        "next": {
+          "args": {},
+          "tool": "load_completion_evidence"
+        },
+        "remaining": [
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000835,
+      "decision": {
+        "alternatives": [],
+        "reason": "Load fictional completion evidence to proceed with verification.",
+        "relied_on": "model text",
+        "tool": "load_completion_evidence"
+      },
+      "failure_class": null,
+      "index": 44,
+      "kind": "model",
+      "latency_s": 1.107447,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 271,
+            "cost_usd": 0.000835,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15622
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:58:58Z",
+      "tokens": 15893
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Load fictional completion evidence to proceed with verification.",
+        "relied_on": "model text",
+        "tool": "load_completion_evidence"
+      },
+      "failure_class": null,
+      "index": 45,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "load_completion_evidence",
+      "network": null,
+      "result": "load_proof applied. Stage is Verify. Revision is 8.",
+      "timestamp": "2026-11-28T18:58:58Z",
       "tokens": 0
     },
     {
@@ -1018,12 +2521,694 @@
             "arguments": {
               "action_id": "ENG"
             },
-            "id": "chatcmpl-tool-ba7dda7886ff1442",
+            "id": "call_d57067c5f3134297861ebf43",
             "name": "verify_change"
           }
         ]
       },
-      "cost_usd": 0.00632,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "73a0ffead99935d7",
+        "next": {
+          "args": {},
+          "tool": "return_engineering_proof"
+        },
+        "remaining": [
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000862,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify engineering change implementation.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 46,
+      "kind": "model",
+      "latency_s": 1.883798,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 383,
+            "cost_usd": 0.000862,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15718
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:59:00Z",
+      "tokens": 16101
+    },
+    {
+      "arguments": {
+        "action_id": "ENG"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify engineering change implementation.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": "EffectivenessUnconfirmed",
+      "index": 47,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "verify_change",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "Engineering proof is incomplete.",
+        "tool": "return_engineering_proof"
+      },
+      "result": "Engineering effectiveness is unconfirmed until the returned proof is resubmitted. Engineering proof is incomplete. call return_engineering_proof next.",
+      "timestamp": "2026-11-28T18:59:00Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "action_id": "ENG"
+            },
+            "id": "call_22e0f187e9ec4fd2ab5ef084",
+            "name": "verify_change"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "73a0ffead99935d7",
+        "next": {
+          "args": {},
+          "tool": "return_engineering_proof"
+        },
+        "remaining": [
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000857,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify engineering change after proof resubmission.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 48,
+      "kind": "model",
+      "latency_s": 1.340163,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 318,
+            "cost_usd": 0.000857,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 15860
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:59:01Z",
+      "tokens": 16178
+    },
+    {
+      "arguments": {
+        "action_id": "ENG"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify engineering change after proof resubmission.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": "EffectivenessUnconfirmed",
+      "index": 49,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "verify_change",
+      "network": null,
+      "next_step": {
+        "args": {},
+        "reason": "Engineering proof is incomplete.",
+        "tool": "return_engineering_proof"
+      },
+      "result": "Engineering effectiveness is unconfirmed until the returned proof is resubmitted. Engineering proof is incomplete. call return_engineering_proof next.",
+      "timestamp": "2026-11-28T18:59:01Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "chatcmpl-tool-bb9b8e8876de2a9a",
+            "name": "return_engineering_proof"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "73a0ffead99935d7",
+        "next": {
+          "args": {},
+          "tool": "return_engineering_proof"
+        },
+        "remaining": [
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.008417,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "return_engineering_proof"
+      },
+      "failure_class": null,
+      "index": 50,
+      "kind": "model",
+      "latency_s": 0.985791,
+      "name": "foundry",
+      "network": null,
+      "result": "return_engineering_proof",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 8,
+            "cost_usd": 0.008417,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 5987
+          },
+          "small": {
+            "completion_tokens": 0,
+            "cost_usd": 0.0,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 0
+          }
+        },
+        "routing_decision": "escalate:stall:EffectivenessUnconfirmed"
+      },
+      "timestamp": "2026-11-28T18:59:02Z",
+      "tokens": 5995
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "return_engineering_proof"
+      },
+      "failure_class": null,
+      "index": 51,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "return_engineering_proof",
+      "network": null,
+      "result": "return_proof applied. Stage is Verify. Revision is 9.",
+      "timestamp": "2026-11-28T18:59:02Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_a5ee3fd4b7c8448fbfddb017",
+            "name": "resubmit_engineering_proof"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "058cef6ad0dc80c9",
+        "next": {
+          "args": {},
+          "tool": "resubmit_engineering_proof"
+        },
+        "remaining": [
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000873,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "resubmit_engineering_proof"
+      },
+      "failure_class": null,
+      "index": 52,
+      "kind": "model",
+      "latency_s": 1.899577,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 1,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 338,
+            "cost_usd": 0.000873,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 16102
+          }
+        },
+        "routing_decision": "confidence_missing"
+      },
+      "timestamp": "2026-11-28T18:59:04Z",
+      "tokens": 16440
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "resubmit_engineering_proof"
+      },
+      "failure_class": null,
+      "index": 53,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "resubmit_engineering_proof",
+      "network": null,
+      "result": "resubmit_proof applied. Stage is Verify. Revision is 10.",
+      "timestamp": "2026-11-28T18:59:04Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "action_id": "PROD"
+            },
+            "id": "call_7268763948974bb5b8c3dceb",
+            "name": "verify_change"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "d7bd2f9c5b83eef4",
+        "next": {
+          "args": {
+            "action_id": "ENG"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000902,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify production change after engineering proof resubmission.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 54,
+      "kind": "model",
+      "latency_s": 2.114948,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 456,
+            "cost_usd": 0.000902,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 16206
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:59:06Z",
+      "tokens": 16662
+    },
+    {
+      "arguments": {
+        "action_id": "PROD"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify production change after engineering proof resubmission.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 55,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "verify_change",
+      "network": null,
+      "result": "verify applied. Stage is Verify. Revision is 11.",
+      "timestamp": "2026-11-28T18:59:06Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "action_id": "SUP"
+            },
+            "id": "call_7ae6095c90ab4cb194bb8a55",
+            "name": "verify_change"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=PROD)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "c64f8857a31032af",
+        "next": {
+          "args": {
+            "action_id": "ENG"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000458,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify support change as part of ESC-1042 closure.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 56,
+      "kind": "model",
+      "latency_s": 1.147795,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 255,
+            "cost_usd": 0.000458,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 8143
+          }
+        },
+        "routing_decision": "stay"
+      },
+      "timestamp": "2026-11-28T18:59:07Z",
+      "tokens": 8398
+    },
+    {
+      "arguments": {
+        "action_id": "SUP"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify support change as part of ESC-1042 closure.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 57,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "verify_change",
+      "network": null,
+      "result": "verify applied. Stage is Verify. Revision is 12.",
+      "timestamp": "2026-11-28T18:59:07Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "action_id": "ENG"
+            },
+            "id": "chatcmpl-tool-ac36a4661ab4e5cb",
+            "name": "verify_change"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "a11e8f9acb464f28",
+        "next": {
+          "args": {
+            "action_id": "ENG"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.009476,
       "decision": {
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
@@ -1031,34 +3216,35 @@
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 28,
+      "index": 58,
       "kind": "model",
-      "latency_s": 1.913453,
+      "latency_s": 2.580547,
       "name": "foundry",
       "network": null,
       "result": "verify_change",
       "routing": {
         "answered_by": "large",
-        "confidence_missing_streak": 11,
-        "escalation_reason": "confidence_missing",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
         "model_id": "zai-org/GLM-5.3",
         "models": {
           "large": {
             "completion_tokens": 13,
-            "cost_usd": 0.005955,
+            "cost_usd": 0.0086,
             "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4213
+            "prompt_tokens": 6102
           },
           "small": {
-            "completion_tokens": 363,
-            "cost_usd": 0.000365,
+            "completion_tokens": 271,
+            "cost_usd": 0.000876,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5856
+            "prompt_tokens": 16430
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "escalate:stall:verify_change"
       },
-      "tokens": 10445
+      "timestamp": "2026-11-28T18:59:10Z",
+      "tokens": 22816
     },
     {
       "arguments": {
@@ -1072,150 +3258,13 @@
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 29,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "verify_change",
-      "network": null,
-      "result": "verify applied. Stage is Verify. Revision is 11.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "action_id": "PROD"
-            },
-            "id": "chatcmpl-tool-95dd0158a23ec2e2",
-            "name": "verify_change"
-          }
-        ]
-      },
-      "cost_usd": 0.006362,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "verify_change"
-      },
-      "failure_class": null,
-      "index": 30,
-      "kind": "model",
-      "latency_s": 2.02344,
-      "name": "foundry",
-      "network": null,
-      "result": "verify_change",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 12,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 14,
-            "cost_usd": 0.006,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4242
-          },
-          "small": {
-            "completion_tokens": 331,
-            "cost_usd": 0.000362,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5911
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10498
-    },
-    {
-      "arguments": {
-        "action_id": "PROD"
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "verify_change"
-      },
-      "failure_class": null,
-      "index": 31,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "verify_change",
-      "network": null,
-      "result": "verify applied. Stage is Verify. Revision is 12.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "action_id": "SUP"
-            },
-            "id": "chatcmpl-tool-b5315ca2c0696219",
-            "name": "verify_change"
-          }
-        ]
-      },
-      "cost_usd": 0.006363,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "verify_change"
-      },
-      "failure_class": null,
-      "index": 32,
-      "kind": "model",
-      "latency_s": 1.412904,
-      "name": "foundry",
-      "network": null,
-      "result": "verify_change",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 13,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 13,
-            "cost_usd": 0.006038,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4272
-          },
-          "small": {
-            "completion_tokens": 134,
-            "cost_usd": 0.000325,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 5967
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10386
-    },
-    {
-      "arguments": {
-        "action_id": "SUP"
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "verify_change"
-      },
-      "failure_class": null,
-      "index": 33,
+      "index": 59,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "verify_change",
       "network": null,
       "result": "verify applied. Stage is Verify. Revision is 13.",
+      "timestamp": "2026-11-28T18:59:10Z",
       "tokens": 0
     },
     {
@@ -1225,47 +3274,84 @@
             "arguments": {
               "action_id": "CS"
             },
-            "id": "chatcmpl-tool-8312759c1e56e9d9",
+            "id": "call_00e78c796fd24f96954be4a2",
             "name": "verify_change"
           }
         ]
       },
-      "cost_usd": 0.006432,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "d445daa411d4163a",
+        "next": {
+          "args": {
+            "action_id": "CS"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000449,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify CS change as part of required change verification.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 34,
+      "index": 60,
       "kind": "model",
-      "latency_s": 1.823464,
+      "latency_s": 0.91295,
       "name": "foundry",
       "network": null,
-      "result": "verify_change",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 14,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 13,
-            "cost_usd": 0.006079,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4301
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 257,
-            "cost_usd": 0.000353,
+            "completion_tokens": 183,
+            "cost_usd": 0.000449,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6023
+            "prompt_tokens": 8254
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "stay"
       },
-      "tokens": 10594
+      "timestamp": "2026-11-28T18:59:11Z",
+      "tokens": 8437
     },
     {
       "arguments": {
@@ -1274,17 +3360,132 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify CS change as part of required change verification.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 35,
+      "index": 61,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "verify_change",
       "network": null,
       "result": "verify applied. Stage is Verify. Revision is 14.",
+      "timestamp": "2026-11-28T18:59:11Z",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "action_id": "CS"
+            },
+            "id": "call_b325bf7e78524b29aacd47e7",
+            "name": "verify_change"
+          }
+        ]
+      },
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "8238f12a3b1921f1",
+        "next": {
+          "args": {
+            "action_id": "DOC"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.0009,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify change action CS as part of closure.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": null,
+      "index": 62,
+      "kind": "model",
+      "latency_s": 1.75071,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 337,
+            "cost_usd": 0.0009,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 16652
+          }
+        },
+        "routing_decision": "retry:confidence"
+      },
+      "timestamp": "2026-11-28T18:59:13Z",
+      "tokens": 16989
+    },
+    {
+      "arguments": {
+        "action_id": "CS"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Verify change action CS as part of closure.",
+        "relied_on": "model text",
+        "tool": "verify_change"
+      },
+      "failure_class": "StepAlreadyDone",
+      "index": 63,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "verify_change",
+      "network": null,
+      "next_step": {
+        "args": {
+          "action_id": "DOC"
+        },
+        "reason": "DOC is not verified.",
+        "tool": "verify_change"
+      },
+      "result": "verify_change is already complete. DOC is not verified. call verify_change with action_id=DOC next.",
+      "timestamp": "2026-11-28T18:59:13Z",
       "tokens": 0
     },
     {
@@ -1294,12 +3495,53 @@
             "arguments": {
               "action_id": "DOC"
             },
-            "id": "chatcmpl-tool-a82c127c6d89e437",
+            "id": "chatcmpl-tool-a8c2ebaed7b8bd3c",
             "name": "verify_change"
           }
         ]
       },
-      "cost_usd": 0.006451,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "8238f12a3b1921f1",
+        "next": {
+          "args": {
+            "action_id": "DOC"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.009645,
       "decision": {
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
@@ -1307,34 +3549,35 @@
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 36,
+      "index": 64,
       "kind": "model",
-      "latency_s": 1.366784,
+      "latency_s": 2.340891,
       "name": "foundry",
       "network": null,
       "result": "verify_change",
       "routing": {
         "answered_by": "large",
-        "confidence_missing_streak": 15,
-        "escalation_reason": "confidence_missing",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
         "model_id": "zai-org/GLM-5.3",
         "models": {
           "large": {
             "completion_tokens": 13,
-            "cost_usd": 0.006119,
+            "cost_usd": 0.008734,
             "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4330
+            "prompt_tokens": 6198
           },
           "small": {
-            "completion_tokens": 140,
-            "cost_usd": 0.000332,
+            "completion_tokens": 359,
+            "cost_usd": 0.000911,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6078
+            "prompt_tokens": 16780
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "escalate:stall:verify_change"
       },
-      "tokens": 10561
+      "timestamp": "2026-11-28T18:59:15Z",
+      "tokens": 23350
     },
     {
       "arguments": {
@@ -1348,12 +3591,13 @@
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 37,
+      "index": 65,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "verify_change",
       "network": null,
       "result": "verify applied. Stage is Verify. Revision is 15.",
+      "timestamp": "2026-11-28T18:59:15Z",
       "tokens": 0
     },
     {
@@ -1363,47 +3607,84 @@
             "arguments": {
               "action_id": "OPS"
             },
-            "id": "chatcmpl-tool-8f47e2dbefee6118",
+            "id": "call_5c0b3f23996f4ae39e29ae67",
             "name": "verify_change"
           }
         ]
       },
-      "cost_usd": 0.006493,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "b506810d247936e9",
+        "next": {
+          "args": {
+            "action_id": "OPS"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000908,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify OPS change as part of closure sequence.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 38,
+      "index": 66,
       "kind": "model",
-      "latency_s": 1.298712,
+      "latency_s": 1.632158,
       "name": "foundry",
       "network": null,
-      "result": "verify_change",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 16,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 13,
-            "cost_usd": 0.00616,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4359
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 133,
-            "cost_usd": 0.000333,
+            "completion_tokens": 319,
+            "cost_usd": 0.000908,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6134
+            "prompt_tokens": 16892
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 10639
+      "timestamp": "2026-11-28T18:59:17Z",
+      "tokens": 17211
     },
     {
       "arguments": {
@@ -1412,17 +3693,18 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify OPS change as part of closure sequence.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 39,
+      "index": 67,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "verify_change",
       "network": null,
       "result": "verify applied. Stage is Verify. Revision is 16.",
+      "timestamp": "2026-11-28T18:59:17Z",
       "tokens": 0
     },
     {
@@ -1432,47 +3714,84 @@
             "arguments": {
               "action_id": "EXEC"
             },
-            "id": "chatcmpl-tool-970e24688e9a7bba",
+            "id": "call_9ed4ba96733a4fd1a80f88ac",
             "name": "verify_change"
           }
         ]
       },
-      "cost_usd": 0.006539,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "b94c51633dd15286",
+        "next": {
+          "args": {
+            "action_id": "EXEC"
+          },
+          "tool": "verify_change"
+        },
+        "remaining": [
+          "verify_change(action_id=EXEC)",
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000908,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify the EXEC change as part of closure.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 40,
+      "index": 68,
       "kind": "model",
-      "latency_s": 1.425952,
+      "latency_s": 1.554861,
       "name": "foundry",
       "network": null,
-      "result": "verify_change",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 17,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 13,
-            "cost_usd": 0.0062,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4388
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 148,
-            "cost_usd": 0.000339,
+            "completion_tokens": 290,
+            "cost_usd": 0.000908,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6190
+            "prompt_tokens": 17004
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "retry:confidence"
       },
-      "tokens": 10739
+      "timestamp": "2026-11-28T18:59:18Z",
+      "tokens": 17294
     },
     {
       "arguments": {
@@ -1481,17 +3800,18 @@
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Verify the EXEC change as part of closure.",
         "relied_on": "model text",
         "tool": "verify_change"
       },
       "failure_class": null,
-      "index": 41,
+      "index": 69,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "verify_change",
       "network": null,
       "result": "verify applied. Stage is Verify. Revision is 17.",
+      "timestamp": "2026-11-28T18:59:18Z",
       "tokens": 0
     },
     {
@@ -1499,217 +3819,51 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "chatcmpl-tool-92e2f200e1d0617f",
-            "name": "propose_jira"
-          }
-        ]
-      },
-      "cost_usd": 0.006537,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "propose_jira"
-      },
-      "failure_class": null,
-      "index": 42,
-      "kind": "model",
-      "latency_s": 1.088149,
-      "name": "foundry",
-      "network": null,
-      "result": "propose_jira",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 18,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 8,
-            "cost_usd": 0.006219,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4417
-          },
-          "small": {
-            "completion_tokens": 27,
-            "cost_usd": 0.000318,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6246
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10698
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "propose_jira"
-      },
-      "failure_class": null,
-      "index": 43,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "propose_jira",
-      "network": null,
-      "result": "Proposed Jira write 0. State is proposed. Open obligations: approval for the customer update write is open. Call approve_write.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "proposal_index": 0
-            },
-            "id": "chatcmpl-tool-8e1e9c567cdc1fbf",
-            "name": "approve_write"
-          }
-        ]
-      },
-      "cost_usd": 0.006629,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_write"
-      },
-      "failure_class": null,
-      "index": 44,
-      "kind": "model",
-      "latency_s": 1.1076,
-      "name": "foundry",
-      "network": null,
-      "result": "approve_write",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 19,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 13,
-            "cost_usd": 0.006297,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4457
-          },
-          "small": {
-            "completion_tokens": 85,
-            "cost_usd": 0.000332,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6307
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10862
-    },
-    {
-      "arguments": {
-        "proposal_index": 0
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_write"
-      },
-      "failure_class": null,
-      "index": 45,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "approve_write",
-      "network": null,
-      "result": "Approved write 0. State is approved. It has not been sent. Open obligations: dry-run execution of the approved customer update is open. Call execute_write.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "dry_run": true,
-              "proposal_index": 0
-            },
-            "id": "chatcmpl-tool-8aa6245bb8e2047b",
-            "name": "execute_write"
-          }
-        ]
-      },
-      "cost_usd": 0.00673,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "execute_write"
-      },
-      "failure_class": null,
-      "index": 46,
-      "kind": "model",
-      "latency_s": 1.096677,
-      "name": "foundry",
-      "network": null,
-      "result": "execute_write",
-      "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 20,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
-        "models": {
-          "large": {
-            "completion_tokens": 20,
-            "cost_usd": 0.006398,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4507
-          },
-          "small": {
-            "completion_tokens": 64,
-            "cost_usd": 0.000332,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6385
-          }
-        },
-        "routing_decision": "escalate:confidence_missing"
-      },
-      "tokens": 10976
-    },
-    {
-      "arguments": {
-        "dry_run": true,
-        "proposal_index": 0
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "execute_write"
-      },
-      "failure_class": null,
-      "index": 47,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "execute_write",
-      "network": false,
-      "result": "Write 0 finished as dry_run. network=false. Open obligations: none.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "chatcmpl-tool-9b84c1dd6f84171d",
+            "id": "chatcmpl-tool-9e8a07410adbdb4e",
             "name": "close_case"
           }
         ]
       },
-      "cost_usd": 0.006721,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)"
+        ],
+        "hash": "4369bf79d957b525",
+        "next": {
+          "args": {},
+          "tool": "close_case"
+        },
+        "remaining": [
+          "close_case",
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.009708,
       "decision": {
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
@@ -1717,34 +3871,35 @@
         "tool": "close_case"
       },
       "failure_class": null,
-      "index": 48,
+      "index": 70,
       "kind": "model",
-      "latency_s": 0.93747,
+      "latency_s": 1.954127,
       "name": "foundry",
       "network": null,
       "result": "close_case",
       "routing": {
         "answered_by": "large",
-        "confidence_missing_streak": 21,
-        "escalation_reason": "confidence_missing",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "stall",
         "model_id": "zai-org/GLM-5.3",
         "models": {
           "large": {
             "completion_tokens": 6,
-            "cost_usd": 0.006392,
+            "cost_usd": 0.00882,
             "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4547
+            "prompt_tokens": 6281
           },
           "small": {
-            "completion_tokens": 29,
-            "cost_usd": 0.000329,
+            "completion_tokens": 162,
+            "cost_usd": 0.000888,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6455
+            "prompt_tokens": 17106
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "escalate:stall:verify_change"
       },
-      "tokens": 11037
+      "timestamp": "2026-11-28T18:59:20Z",
+      "tokens": 23555
     },
     {
       "arguments": {},
@@ -1756,12 +3911,13 @@
         "tool": "close_case"
       },
       "failure_class": null,
-      "index": 49,
+      "index": 71,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "close_case",
       "network": null,
       "result": "close applied. Stage is Closed. Revision is 18. Call complete_run. Do not open another case in this run.",
+      "timestamp": "2026-11-28T18:59:20Z",
       "tokens": 0
     },
     {
@@ -1769,90 +3925,126 @@
         "tool_calls": [
           {
             "arguments": {
-              "summary": "ESC-1042 closed: P2 confirmed, handoffs recorded, draft approved, recovery confirmed, all changes verified, customer update dry-run, case closed."
+              "summary": "ESC-1042 practice case completed: intake, priority classification, handoffs, draft approval, recovery, recurrence/known error matching, learning, plan approval, change verification, and case closure."
             },
-            "id": "chatcmpl-tool-8bb3879131d14557",
+            "id": "call_d3d5b17d335141dcbeac261f",
             "name": "complete_run"
           }
         ]
       },
-      "cost_usd": 0.007014,
+      "checklist": {
+        "done": [
+          "record_intake",
+          "classify_priority(impact=2, urgency=1)",
+          "confirm_priority",
+          "record_handoff(escalation_type=functional, team=support)",
+          "record_handoff(escalation_type=functional, team=engineering)",
+          "record_handoff(escalation_type=hierarchical, team=executive)",
+          "approve_draft",
+          "load_recovery_evidence",
+          "confirm_recovery",
+          "match_recurrence",
+          "match_known_error",
+          "run_learning",
+          "approve_plan",
+          "load_completion_evidence",
+          "return_engineering_proof",
+          "resubmit_engineering_proof",
+          "verify_change(action_id=ENG)",
+          "verify_change(action_id=PROD)",
+          "verify_change(action_id=SUP)",
+          "verify_change(action_id=CS)",
+          "verify_change(action_id=DOC)",
+          "verify_change(action_id=OPS)",
+          "verify_change(action_id=EXEC)",
+          "propose_jira",
+          "approve_write(proposal_index=0)",
+          "execute_write(proposal_index=0)",
+          "close_case"
+        ],
+        "hash": "469d0821125e14d6",
+        "next": {
+          "args": {},
+          "tool": "complete_run"
+        },
+        "remaining": [
+          "complete_run"
+        ]
+      },
+      "cost_usd": 0.000498,
       "decision": {
         "alternatives": [],
-        "reason": "All required steps for ESC-1042 are complete.",
+        "reason": "All required ESC-1042 steps completed: record_intake, classify_priority, confirm_priority, record_handoffs, approve_draft, load_recovery_evidence, confirm_recovery, match_recurrence, match_known_error, run_learning, approve_plan, load_completion_evidence, verify_changes (ENG, PROD, SUP, CS, DOC, OPS, EXEC), close_case. Ready for complete_run.",
         "relied_on": "model text",
         "tool": "complete_run"
       },
       "failure_class": null,
-      "index": 50,
+      "index": 72,
       "kind": "model",
-      "latency_s": 1.431678,
+      "latency_s": 1.341879,
       "name": "foundry",
       "network": null,
-      "result": "complete_run",
+      "result": "",
       "routing": {
-        "answered_by": "large",
-        "confidence_missing_streak": 22,
-        "escalation_reason": "confidence_missing",
-        "model_id": "zai-org/GLM-5.3",
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
         "models": {
-          "large": {
-            "completion_tokens": 59,
-            "cost_usd": 0.006674,
-            "model_id": "zai-org/GLM-5.3",
-            "prompt_tokens": 4582
-          },
+          "large": null,
           "small": {
-            "completion_tokens": 74,
-            "cost_usd": 0.00034,
+            "completion_tokens": 339,
+            "cost_usd": 0.000498,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 6512
+            "prompt_tokens": 8595
           }
         },
-        "routing_decision": "escalate:confidence_missing"
+        "routing_decision": "stay"
       },
-      "tokens": 11227
+      "timestamp": "2026-11-28T18:59:21Z",
+      "tokens": 8934
     },
     {
       "arguments": {
-        "summary": "ESC-1042 closed: P2 confirmed, handoffs recorded, draft approved, recovery confirmed, all changes verified, customer update dry-run, case closed."
+        "summary": "ESC-1042 practice case completed: intake, priority classification, handoffs, draft approval, recovery, recurrence/known error matching, learning, plan approval, change verification, and case closure."
       },
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "All required steps for ESC-1042 are complete.",
+        "reason": "All required ESC-1042 steps completed: record_intake, classify_priority, confirm_priority, record_handoffs, approve_draft, load_recovery_evidence, confirm_recovery, match_recurrence, match_known_error, run_learning, approve_plan, load_completion_evidence, verify_changes (ENG, PROD, SUP, CS, DOC, OPS, EXEC), close_case. Ready for complete_run.",
         "relied_on": "model text",
         "tool": "complete_run"
       },
       "failure_class": null,
-      "index": 51,
+      "index": 73,
       "kind": "tool",
       "latency_s": 0.0,
       "name": "complete_run",
       "network": null,
-      "result": "ESC-1042 closed: P2 confirmed, handoffs recorded, draft approved, recovery confirmed, all changes verified, customer update dry-run, case closed.",
+      "result": "ESC-1042 practice case completed: intake, priority classification, handoffs, draft approval, recovery, recurrence/known error matching, learning, plan approval, change verification, and case closure.",
+      "timestamp": "2026-11-28T18:59:21Z",
       "tokens": 0
     }
   ],
   "totals": {
     "by_model": {
       "nvidia/Nemotron-3.5-Lightning-30B-A3B": {
-        "completion_tokens": 5088,
-        "cost_usd": 0.008534,
-        "prompt_tokens": 150312,
+        "completion_tokens": 12496,
+        "cost_usd": 0.026389,
+        "prompt_tokens": 477743,
         "tier": "small"
       },
       "zai-org/GLM-5.3": {
-        "completion_tokens": 256,
-        "cost_usd": 0.120712,
-        "prompt_tokens": 85418,
+        "completion_tokens": 69,
+        "cost_usd": 0.04962,
+        "prompt_tokens": 35226,
         "tier": "large"
       }
     },
-    "completion_tokens": 5344,
-    "cost_usd": 0.129246,
-    "latency_s": 35.994875,
-    "model_turns": 26,
-    "prompt_tokens": 235730
+    "completion_tokens": 12565,
+    "cost_usd": 0.076009,
+    "latency_s": 61.65749,
+    "model_turns": 37,
+    "prompt_tokens": 512969
   }
 }

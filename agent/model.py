@@ -61,6 +61,7 @@ class ModelTurn:
         self.latency_s = latency_s
         self.decision = decision
         self.confidence = confidence
+        self.confidence_form = None
         self.routing = routing
 
 
@@ -211,6 +212,16 @@ def confidence_threshold():
     return _env_float("CRUSOE_CONFIDENCE_THRESHOLD", DEFAULT_CONFIDENCE_THRESHOLD)
 
 
+DEFAULT_STALL_TURNS = 3
+
+
+def stall_turn_limit():
+    raw = os.environ.get("CRUSOE_STALL_TURNS")
+    if raw is None or raw.strip() == "":
+        return DEFAULT_STALL_TURNS
+    return max(2, int(raw))
+
+
 def confidence_missing_limit():
     raw = os.environ.get("CRUSOE_CONFIDENCE_MISSING_STREAK")
     if raw is None or raw.strip() == "":
@@ -248,13 +259,77 @@ def decision_from_text(text, tool):
     return decision_block(tool, reason, alternatives, relied_on)
 
 
+_CONFIDENCE_WORDS = {"high": 0.8, "medium": 0.5, "low": 0.2}
+
+
+def normalize_confidence(value):
+    """Return (number or None, form tag or None).
+
+    A bare number from 0 to 1 has no tag. Other accepted shapes are tagged
+    so the routing decision can say which one was used.
+    """
+    if value is None or isinstance(value, bool):
+        return None, None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if 0 <= number <= 1:
+            return number, None
+        if 1 < number <= 100:
+            return number / 100, "confidence_percent"
+        return None, None
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in _CONFIDENCE_WORDS:
+            return _CONFIDENCE_WORDS[text], "confidence_word"
+        if text.endswith("%"):
+            try:
+                number = float(text[:-1].strip())
+            except ValueError:
+                return None, None
+            if 0 <= number <= 100:
+                return number / 100, "confidence_percent"
+        if re.fullmatch(r"0(?:\.\d+)?|1(?:\.0+)?", text):
+            return float(text), "confidence_string"
+    return None, None
+
+
+def content_fields(text):
+    """A top-level JSON object in the message, when it carries reason or confidence."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    candidates = [raw]
+    start, end = raw.find("{"), raw.rfind("}")
+    if start != -1 and end > start:
+        candidates.append(raw[start:end + 1])
+    for candidate in candidates:
+        try:
+            obj = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and ("reason" in obj or "confidence" in obj):
+            return obj
+    return None
+
+
 def parse_confidence(text, explicit=None):
     if explicit is not None:
-        return float(explicit)
-    match = re.search(r"confidence\s*[:=]\s*(0(?:\.\d+)?|1(?:\.0+)?)", text or "", re.IGNORECASE)
+        value, _form = normalize_confidence(explicit)
+        return value
+    obj = content_fields(text)
+    if obj is not None and "confidence" in obj:
+        value, _form = normalize_confidence(obj.get("confidence"))
+        if value is not None:
+            return value
+    match = re.search(
+        r"confidence\s*[:=]\s*(high|medium|low|0(?:\.\d+)?|1(?:\.0+)?|\d{1,3}\s*%)",
+        text or "",
+        re.IGNORECASE,
+    )
     if not match:
         return None
-    return float(match.group(1))
+    value, _form = normalize_confidence(match.group(1))
+    return value
 
 
 def build_chat_payload(messages, tools, model, *, max_tokens=None, reasoning_effort=None):
@@ -343,7 +418,7 @@ class OpenAICompatModel:
             cost_usd=float((raw.get("usage") or {}).get("cost") or 0),
             latency_s=time.perf_counter() - started,
             decision=decision_from_text(parsed["text"], tool),
-            confidence=parse_confidence(parsed["text"]),
+            confidence=None,
         )
         return absorb_decision_args(turn)
 
@@ -398,20 +473,8 @@ def execution_parameters(parameters):
     return {**parameters, "properties": properties, "required": required}
 
 
-def _as_confidence(value):
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        match = re.fullmatch(r"\s*(0(?:\.\d+)?|1(?:\.0+)?)\s*", value)
-        if match:
-            return float(match.group(1))
-    return None
-
-
 def absorb_decision_args(turn):
-    """Take optional reason and confidence off tool arguments before a tool runs."""
+    """Take reason and confidence off tool arguments, and accept the forms a small model sends."""
     for call in turn.tool_calls:
         arguments = dict(call.arguments or {})
         reason = arguments.pop("reason", None)
@@ -420,14 +483,37 @@ def absorb_decision_args(turn):
         decision = turn.decision or decision_from_text(turn.text, call.name)
         decision = dict(decision)
         decision["tool"] = call.name
+        form = None
+        value, form = normalize_confidence(raw_confidence)
+        obj = content_fields(turn.text)
+        if value is None and obj is not None and "confidence" in obj:
+            value, _inner = normalize_confidence(obj.get("confidence"))
+            if value is not None:
+                form = "content_json"
+        if not (isinstance(reason, str) and reason.strip()) and obj and isinstance(obj.get("reason"), str):
+            reason = obj["reason"]
+            if form is None:
+                form = "content_json"
+        if value is None:
+            match = re.search(
+                r"confidence\s*[:=]\s*(high|medium|low|0(?:\.\d+)?|1(?:\.0+)?|\d{1,3}\s*%)",
+                turn.text or "",
+                re.IGNORECASE,
+            )
+            if match:
+                value, form = normalize_confidence(match.group(1))
         if isinstance(reason, str) and reason.strip():
-            if not decision.get("reason") or decision["reason"].startswith("The model named the tool"):
+            fallback = str(decision.get("reason") or "")
+            if (
+                not fallback.strip()
+                or fallback.startswith("The model named the tool")
+                or fallback.startswith("{")
+            ):
                 decision["reason"] = reason.strip()
         turn.decision = decision
-        if turn.confidence is None:
-            turn.confidence = _as_confidence(raw_confidence)
-        if turn.confidence is None:
-            turn.confidence = parse_confidence(turn.text)
+        if turn.confidence is None and value is not None:
+            turn.confidence = value
+            turn.confidence_form = form
     return turn
 
 
@@ -473,6 +559,22 @@ class RoutedModel:
         if getattr(large, "name", "") == "scripted":
             self.large_model_id = "scripted-large"
         self.confidence_missing_streak = 0
+        self._last_small_tool = None
+        self._same_tool_run = 0
+        self._last_gate = None
+        self._gate_run = 0
+
+    def note_outcome(self, failure_class):
+        """Record a recoverable gate, or clear it when a tool succeeds."""
+        if failure_class:
+            if failure_class == self._last_gate:
+                self._gate_run += 1
+            else:
+                self._last_gate = failure_class
+                self._gate_run = 1
+        else:
+            self._last_gate = None
+            self._gate_run = 0
 
     @property
     def index(self):
@@ -492,22 +594,62 @@ class RoutedModel:
         prices = price_table()
         started = time.perf_counter()
         reason = None
+        stall_gate = None
+        if self._gate_run >= 2 and self._last_gate:
+            stall_gate = self._last_gate
+            self._gate_run = 0
+            self._last_gate = None
         require_confidence = getattr(self.small, "name", "") == "foundry"
-        try:
-            small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
-        except EmptyCompletion:
+        if stall_gate:
             small_turn = ModelTurn(
                 tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
                 cost_usd=0.0, latency_s=0.0,
             )
-            reason = "EmptyCompletion"
+            reason = "stall"
+        else:
+            try:
+                small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
+            except EmptyCompletion:
+                small_turn = ModelTurn(
+                    tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
+                    cost_usd=0.0, latency_s=0.0,
+                )
+                reason = "EmptyCompletion"
         confidence_missing = False
         if reason is None:
             reason, confidence_missing = _small_problem(
                 small_turn, tools, require_confidence=require_confidence,
             )
+        retried = False
+        if reason is None and confidence_missing:
+            retry_messages = list(messages) + [{
+                "role": "user",
+                "content": (
+                    "Same tool call. Add reason as one sentence and confidence as a number from 0 to 1. "
+                    "Do not change the tool."
+                ),
+            }]
+            retry_turn = absorb_decision_args(
+                self._complete_one(self.small, retry_messages, tools, on_retry)
+            )
+            retried = True
+            retry_problem, retry_missing = _small_problem(
+                retry_turn, tools, require_confidence=require_confidence,
+            )
+            small_turn.prompt_tokens += retry_turn.prompt_tokens
+            small_turn.completion_tokens += retry_turn.completion_tokens
+            small_turn.cost_usd += retry_turn.cost_usd
+            if retry_problem is None and not retry_missing:
+                retry_turn.prompt_tokens = small_turn.prompt_tokens
+                retry_turn.completion_tokens = small_turn.completion_tokens
+                retry_turn.cost_usd = small_turn.cost_usd
+                small_turn = retry_turn
+                confidence_missing = False
         routing_decision = "stay"
-        if reason:
+        form = getattr(small_turn, "confidence_form", None)
+        if stall_gate:
+            routing_decision = "escalate:stall:" + stall_gate
+        elif reason:
             self.confidence_missing_streak = 0
             routing_decision = "escalate:" + reason
         elif confidence_missing:
@@ -519,6 +661,26 @@ class RoutedModel:
                 routing_decision = "confidence_missing"
         else:
             self.confidence_missing_streak = 0
+            if retried and form:
+                routing_decision = "retry:" + form
+            elif retried:
+                routing_decision = "retry:confidence"
+            elif form:
+                routing_decision = "normalize:" + form
+        tool_name = small_turn.tool_calls[0].name if small_turn.tool_calls else None
+        if reason is None and tool_name:
+            run = self._same_tool_run + 1 if tool_name == self._last_small_tool else 1
+            if run >= stall_turn_limit():
+                reason = "stall"
+                routing_decision = "escalate:stall:" + tool_name
+                self._last_small_tool = None
+                self._same_tool_run = 0
+            else:
+                self._last_small_tool = tool_name
+                self._same_tool_run = run
+        elif reason:
+            self._last_small_tool = None
+            self._same_tool_run = 0
         small_row = _usage_row(self.small_model_id, small_turn, "small", prices)
         if reason is None:
             chosen = small_turn

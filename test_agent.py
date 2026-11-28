@@ -15,7 +15,6 @@ from agent.failures import (
     FoundryServerBusy,
     ModelNoToolCall,
     SecretInTrace,
-    SkipIntake,
     UnknownTool,
 )
 from agent.loop import SYSTEM, AgentLoop, run_scripted
@@ -90,7 +89,10 @@ class TrajectoryTests(unittest.TestCase):
                 calls=[{"name": "confirm_priority"}],
                 checkpoint_path=Path(tmp) / "skip.json",
             )
-            self.assertEqual(skipped["outcome"]["failure_class"], SkipIntake.failure_class if False else "SkipIntake")
+            self.assertEqual(skipped["outcome"]["failure_class"], ModelNoToolCall.__name__)
+            self.assertIsNot(skipped["outcome"].get("completed"), True)
+            intake = next(step for step in skipped["steps"] if step.get("failure_class") == "SkipIntake")
+            self.assertIn("record_intake", intake["result"])
             unknown = run_scripted(
                 "unknown",
                 calls=[{"name": "not_a_tool"}, {"name": "complete_run"}],
@@ -277,6 +279,8 @@ class RoutingAndDecisionTests(unittest.TestCase):
             loop.run(stop_after=3)
         self.assertEqual(len(loop.messages), 7)
         self.assertEqual(loop.messages[0]["role"], "system")
+        self.assertIn("Case state.", loop.messages[0]["content"])
+        self.assertIn("Remaining:", loop.messages[0]["content"])
         expected = [
             ("read_case_evidence", {}),
             ("read_sample_records", {"tool": "pagerduty"}),
@@ -516,8 +520,11 @@ class RoutingAndDecisionTests(unittest.TestCase):
     def test_obligations_block_close_and_a_post_close_call_is_ignored(self):
         from agent.failures import ObligationsOpen
         from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import KNOWN_ERROR_ID
         executor = ToolExecutor()
         executor.harness.actions = {"ENG": {"state": "Verified"}}
+        executor.recurrence_matched = True
+        executor.known_error = KNOWN_ERROR_ID
         with self.assertRaises(ObligationsOpen) as caught:
             executor.close_case({})
         self.assertIn("record_handoff", str(caught.exception))
@@ -624,6 +631,308 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIn("verify applied", verify_steps[1]["result"])
         self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
         self.assertIn("resubmit_engineering_proof", SYSTEM)
+
+    def test_confidence_forms_and_one_small_retry(self):
+        from agent.model import absorb_decision_args, normalize_confidence
+        from agent.tools import Registry
+
+        self.assertEqual(normalize_confidence("0.8"), (0.8, "confidence_string"))
+        self.assertEqual(normalize_confidence("80%"), (0.8, "confidence_percent"))
+        self.assertEqual(normalize_confidence("high"), (0.8, "confidence_word"))
+        self.assertEqual(normalize_confidence(0.8), (0.8, None))
+        packed = absorb_decision_args(ModelTurn(
+            tool_calls=[ToolCall("read_case_evidence", {}, "json-1")],
+            text='{"reason": "The case evidence ids come before classification.", "confidence": "medium"}',
+            prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+        ))
+        self.assertEqual(packed.confidence, 0.5)
+        self.assertEqual(packed.confidence_form, "content_json")
+        self.assertIn("case evidence", packed.decision["reason"])
+
+        class Sequence:
+            name = "foundry"
+            model_id = "stub-small"
+
+            def __init__(self, turns):
+                self.turns = list(turns)
+                self.calls = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.calls += 1
+                spec = self.turns.pop(0)
+                return ModelTurn(
+                    tool_calls=[ToolCall("read_case_evidence", spec.get("arguments") or {}, "c")],
+                    text=spec.get("text") or "",
+                    prompt_tokens=spec.get("prompt_tokens", 10),
+                    completion_tokens=spec.get("completion_tokens", 1),
+                    cost_usd=0.0, latency_s=0.0,
+                )
+
+        tools = [tool for tool in Registry().schemas() if tool["function"]["name"] == "read_case_evidence"]
+
+        def route(turns):
+            small = Sequence(turns)
+            large = ScriptedModel([{"name": "read_case_evidence", "reason": "large", "relied_on": "case evidence", "confidence": 0.9}])
+            model = RoutedModel(small, large, backend="routed")
+            turn = model.complete([{"role": "system", "content": "practice"}], tools)
+            return small, turn
+
+        small, turn = route([{"arguments": {"confidence": "high", "reason": "Visible evidence."}}])
+        self.assertEqual(small.calls, 1)
+        self.assertEqual(turn.routing["routing_decision"], "normalize:confidence_word")
+        self.assertEqual(turn.routing["answered_by"], "small")
+        self.assertEqual(turn.confidence, 0.8)
+
+        small, turn = route([
+            {"arguments": {"reason": "Visible evidence."}, "prompt_tokens": 11},
+            {"arguments": {"reason": "Visible evidence.", "confidence": 0.9}, "prompt_tokens": 7},
+        ])
+        self.assertEqual(small.calls, 1 + 1)
+        self.assertEqual(turn.routing["routing_decision"], "retry:confidence")
+        self.assertEqual(turn.routing["answered_by"], "small")
+        self.assertIsNone(turn.routing["escalation_reason"])
+        self.assertEqual(turn.routing["models"]["small"]["prompt_tokens"], 18)
+
+        small, turn = route([
+            {"arguments": {}},
+            {"arguments": {"confidence": "80%", "reason": "Visible evidence."}},
+        ])
+        self.assertEqual(turn.routing["routing_decision"], "retry:confidence_percent")
+        self.assertEqual(turn.confidence, 0.8)
+        self.assertEqual(turn.routing["answered_by"], "small")
+
+    def test_skip_known_error_blocks_close(self):
+        from agent.failures import CaseIncomplete
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+        executor = ToolExecutor()
+        registry = Registry()
+        for call in HAPPY_ESC_1042:
+            if call["name"] in {"match_recurrence", "match_known_error", "close_case", "complete_run"}:
+                continue
+            registry.call(executor, call["name"], call.get("arguments") or {})
+        with self.assertRaises(CaseIncomplete) as caught:
+            executor.close_case({})
+        self.assertIn("match_recurrence", str(caught.exception))
+        self.assertIn("match_known_error", str(caught.exception))
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("skip_known_error", checkpoint_path=Path(tmp) / "known.json")
+        self.assertIn("CaseIncomplete", [step.get("failure_class") for step in trace["steps"]])
+        self.assertIsNone(trace["outcome"].get("known_error"))
+        self.assertIsNot(trace["outcome"].get("completed"), True)
+        self.assertIn("match_known_error", SYSTEM)
+
+    def test_skip_intake_recovers_and_three_repeats_stop(self):
+        from agent.failures import SkipIntake
+        executor = ToolExecutor()
+        with self.assertRaises(SkipIntake) as caught:
+            executor.confirm_priority({})
+        self.assertIn("record_intake", str(caught.exception))
+        calls = [
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+            {"name": "confirm_priority"},
+            {"name": "record_intake"},
+            {"name": "confirm_priority"},
+        ]
+        repeat = [{"name": "confirm_priority"}] * 3
+        with tempfile.TemporaryDirectory() as tmp:
+            recovered = run_scripted("recover-intake", calls=calls, checkpoint_path=Path(tmp) / "recover.json")
+            repeated = run_scripted("repeat-intake", calls=repeat, checkpoint_path=Path(tmp) / "repeat.json")
+        confirms = [step for step in recovered["steps"] if step["name"] == "confirm_priority"]
+        self.assertEqual(confirms[0]["failure_class"], "SkipIntake")
+        self.assertIsNone(confirms[1].get("failure_class"))
+        self.assertIn("confirm_priority applied", confirms[1]["result"])
+        self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
+
+    def test_duplicate_proposal_and_reapprove_are_recoverable(self):
+        from agent.failures import DuplicateProposal, WriteAlreadyApproved
+        from agent.tools import Registry
+        executor = ToolExecutor()
+        registry = Registry()
+        registry.call(executor, "propose_jira", {})
+        with self.assertRaises(DuplicateProposal) as caught:
+            executor.propose_jira({})
+        self.assertIn("approve_write", str(caught.exception))
+        self.assertIn("proposal_index 0", str(caught.exception))
+        registry.call(executor, "approve_write", {"proposal_index": 0})
+        with self.assertRaises(WriteAlreadyApproved) as caught:
+            executor.approve_write({"proposal_index": 0})
+        self.assertIn("execute_write", str(caught.exception))
+        repeat = [
+            {"name": "propose_jira"},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("reapprove-repeat", calls=repeat, checkpoint_path=Path(tmp) / "repeat.json")
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+
+    def test_stall_hands_the_turn_to_the_large_model(self):
+        from agent.tools import Registry
+        tools = Registry().schemas()
+        calls = [{
+            "name": "propose_jira",
+            "reason": "The customer update is still open.",
+            "relied_on": "open obligations",
+            "confidence": 0.8,
+        }] * 3
+        small = ScriptedModel(calls)
+        large = ScriptedModel([{
+            "name": "approve_write",
+            "arguments": {"proposal_index": 0},
+            "reason": "Write 0 is already proposed.",
+            "relied_on": "write 0",
+            "confidence": 0.9,
+        }])
+        model = RoutedModel(small, large, backend="routed")
+        messages = [{"role": "system", "content": "practice"}]
+        first = model.complete(messages, tools)
+        second = model.complete(messages, tools)
+        third = model.complete(messages, tools)
+        self.assertEqual(first.routing["answered_by"], "small")
+        self.assertEqual(second.routing["answered_by"], "small")
+        self.assertEqual(third.routing["routing_decision"], "escalate:stall:propose_jira")
+        self.assertEqual(third.routing["escalation_reason"], "stall")
+        self.assertEqual(third.routing["answered_by"], "large")
+        self.assertEqual(third.tool_calls[0].name, "approve_write")
+        gated = RoutedModel(
+            ScriptedModel([{"name": "approve_write", "arguments": {"proposal_index": 0}, "reason": "Again.", "relied_on": "write 0", "confidence": 0.4}]),
+            ScriptedModel([{"name": "execute_write", "arguments": {"proposal_index": 0}, "reason": "Execute the approved write.", "relied_on": "write 0", "confidence": 0.9}]),
+            backend="routed",
+        )
+        gated.note_outcome("WriteAlreadyApproved")
+        gated.note_outcome("WriteAlreadyApproved")
+        stalled = gated.complete(messages, tools)
+        self.assertEqual(stalled.routing["routing_decision"], "escalate:stall:WriteAlreadyApproved")
+        self.assertEqual(stalled.routing["answered_by"], "large")
+        self.assertEqual(gated.small.index, 0)
+
+    def test_learning_path_gates_name_the_next_tool(self):
+        from agent.failures import CaseIncomplete, CloseBeforeVerification, EffectivenessUnconfirmed, PolicyGate
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+
+        def before(name):
+            executor = ToolExecutor()
+            for call in HAPPY_ESC_1042:
+                if call["name"] == name:
+                    break
+                registry.call(executor, call["name"], call.get("arguments") or {})
+            return executor
+
+        checks = (
+            ("confirm_recovery", "run_learning", PolicyGate, "confirm_recovery", {}),
+            ("run_learning", "approve_plan", PolicyGate, "run_learning", {}),
+            ("approve_plan", "load_completion_evidence", PolicyGate, "approve_plan", {}),
+            ("load_completion_evidence", "return_engineering_proof", PolicyGate, "load_completion_evidence", {}),
+            ("return_engineering_proof", "verify_change", EffectivenessUnconfirmed, "return_engineering_proof", {}),
+            ("resubmit_engineering_proof", "verify_change", EffectivenessUnconfirmed, "resubmit_engineering_proof", {}),
+            ("verify_change", "close_case", CloseBeforeVerification, "verify_change", {"action_id": "ENG"}),
+            ("close_case", "complete_run", CaseIncomplete, "close_case", {}),
+        )
+        for ready, blocked, cls, tool, args in checks:
+            executor = before(ready)
+            method = getattr(executor, blocked)
+            payload = {"action_id": "ENG"} if blocked == "verify_change" else {}
+            with self.assertRaises(cls, msg=blocked) as caught:
+                method(payload)
+            step = caught.exception.next_step
+            self.assertEqual(step["tool"], tool, blocked)
+            self.assertEqual(step["args"], args, blocked)
+            self.assertIn(tool, str(caught.exception), blocked)
+            self.assertIn("next", str(caught.exception), blocked)
+
+    def test_finished_steps_and_known_error_order(self):
+        from agent.failures import DuplicateProposal, PolicyGate, StepAlreadyDone
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+
+        def replay(until):
+            executor = ToolExecutor()
+            for call in HAPPY_ESC_1042:
+                if call["name"] == until:
+                    break
+                registry.call(executor, call["name"], call.get("arguments") or {})
+            return executor
+
+        finished = (
+            ("approve_draft", "approve_draft", {}, "load_recovery_evidence"),
+            ("approve_plan", "approve_plan", {}, "load_completion_evidence"),
+            ("load_completion_evidence", "load_completion_evidence", {}, "return_engineering_proof"),
+        )
+        for ready, tool, args, nxt in finished:
+            executor = replay(ready)
+            registry.call(executor, tool, args)
+            with self.assertRaises(StepAlreadyDone) as caught:
+                registry.call(executor, tool, args)
+            self.assertEqual(caught.exception.next_step["tool"], nxt)
+            self.assertIn(nxt, str(caught.exception))
+
+        held = replay("match_known_error")
+        with self.assertRaises(PolicyGate) as caught:
+            registry.call(held, "run_learning", {})
+        self.assertEqual(caught.exception.next_step, {
+            "tool": "match_known_error",
+            "args": {},
+            "reason": "match_known_error is required after match_recurrence.",
+        })
+        registry.call(held, "match_known_error", {})
+        registry.call(held, "run_learning", {})
+
+        writer = ToolExecutor()
+        registry.call(writer, "propose_jira", {})
+        with self.assertRaises(DuplicateProposal) as caught:
+            registry.call(writer, "propose_jira", {})
+        self.assertEqual(caught.exception.next_step["tool"], "approve_write")
+        self.assertEqual(caught.exception.next_step["args"], {"proposal_index": 0})
+
+        model = ScriptedModel([
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+            {"name": "record_intake"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+        ])
+        trace = AgentLoop(model, case_id="ESC-1042", script_name="happy").run()
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        self.assertTrue(any(step.get("failure_class") == "StepAlreadyDone" for step in trace["steps"]))
+
+    def test_checklist_shrinks_and_omits_finished_steps(self):
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+        executor = ToolExecutor()
+        from agent.checklist import checklist
+
+        before = checklist(executor)
+        self.assertIn("record_intake", before["remaining"])
+        self.assertNotIn("record_intake", before["done"])
+        self.assertEqual(before["next"]["tool"], "record_intake")
+        for call in HAPPY_ESC_1042:
+            if call["name"] == "load_recovery_evidence":
+                break
+            registry.call(executor, call["name"], call.get("arguments") or {})
+        after = checklist(executor)
+        self.assertIn("record_intake", after["done"])
+        self.assertIn("approve_draft", after["done"])
+        self.assertNotIn("record_intake", after["remaining"])
+        self.assertNotIn("approve_draft", after["remaining"])
+        self.assertEqual(after["remaining"][0], "load_recovery_evidence")
+        self.assertEqual(after["next"], {"tool": "load_recovery_evidence", "args": {}})
+        self.assertTrue(after["text"].startswith("Case state."))
+        trace = run_scripted("happy", stop_after=1)
+        model_step = next(step for step in trace["steps"] if step["kind"] == "model")
+        self.assertRegex(model_step["timestamp"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        self.assertEqual(model_step["checklist"]["remaining"][0], "record_intake")
+        self.assertNotIn("record_intake", model_step["checklist"]["done"])
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from agent.audit import audit_rows, audit_summary, render_md
 from agent.loop import run_scripted
 from agent.score import happy_failures
 from harness import DATA, Harness, ReviewError
@@ -364,13 +365,57 @@ def main():
     st.markdown(PAGE_CSS, unsafe_allow_html=True)
     st.sidebar.markdown("**ESC-1042 replay**")
     st.sidebar.caption("Fictional case. Local files only.")
-    section = st.sidebar.radio("Section", ["Case walk", "Agent trace", "How it works"], label_visibility="collapsed")
+    section = st.sidebar.radio(
+        "Section",
+        ["Case walk", "Agent trace", "Audit log", "How it works"],
+        label_visibility="collapsed",
+    )
     if section == "Case walk":
         _render_case()
     elif section == "Agent trace":
         _render_trace()
+    elif section == "Audit log":
+        _render_audit()
     else:
         _render_about()
+
+
+def _render_audit():
+    st.markdown('<p class="esc-kicker">AUDIT LOG</p>', unsafe_allow_html=True)
+    st.header("Audit log")
+    st.write(
+        "Each row is one recorded step for a support review: who acted, the tool and arguments, "
+        "whether the step succeeded, and the next step when a recoverable error named one. "
+        "Credential-shaped text is redacted in this view. The trace file is unchanged."
+    )
+    options = [("scripted", "Scripted replay")]
+    for name in live_trace_names():
+        options.append((name, run_label(name)))
+    labels = [label for _, label in options]
+    picked = st.selectbox("Trace", labels, index=0)
+    key = options[labels.index(picked)][0]
+    errors_only = st.checkbox("Errors only")
+    try:
+        trace = scripted_trace() if key == "scripted" else load_live_trace(key)
+        rows = audit_rows(trace)
+        summary = audit_summary(trace)
+    except (TraceFileMissing, TraceMalformed) as exc:
+        _show_trace_error(exc)
+        return
+    if errors_only:
+        rows = [row for row in rows if row["status"] != "ok"]
+    counts = summary["error_counts"]
+    st.markdown(
+        '<div class="esc-card esc-orange"><h3>Summary</h3>'
+        f'<p>Completed: {html.escape(str(summary["completed"]))}</p>'
+        f'<p>failure_class: {html.escape(str(summary["failure_class"] or "none"))}</p>'
+        f'<p>Errors: {html.escape(", ".join(f"{name} {count}" for name, count in counts.items()) or "none")}</p>'
+        f'<p>Open obligations: {html.escape("; ".join(summary["open_obligations"]))}</p></div>',
+        unsafe_allow_html=True,
+    )
+    st.dataframe(rows, hide_index=True, width="stretch")
+    filename = "audit-scripted.md" if key == "scripted" else f"audit-{Path(key).stem}.md"
+    st.download_button("Download audit log", render_md(trace), file_name=filename, mime="text/markdown")
 
 
 if __name__ == "__main__":

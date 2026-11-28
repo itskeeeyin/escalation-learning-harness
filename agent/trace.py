@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import datetime, timezone
 
 from agent.failures import SecretInTrace
 
@@ -62,11 +63,16 @@ def add_step(trace, **fields):
         "cost_usd": fields.get("cost_usd") or 0,
         "latency_s": round(float(fields.get("latency_s") or 0), 6),
         "network": fields.get("network"),
+        "timestamp": fields.get("timestamp") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     if fields.get("decision") is not None:
         step["decision"] = fields["decision"]
     if fields.get("routing") is not None:
         step["routing"] = fields["routing"]
+    if fields.get("next_step") is not None:
+        step["next_step"] = fields["next_step"]
+    if fields.get("checklist") is not None:
+        step["checklist"] = fields["checklist"]
     trace["steps"].append(step)
     return step
 
