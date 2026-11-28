@@ -107,16 +107,13 @@ def render_checklist(payload):
 
 
 def publish_checklist(messages, executor):
-    """Replace any earlier case-state note with the current one, at the end of the thread."""
+    """Replace the case-state note on the system message so the thread stays tool-shaped."""
     block = checklist(executor)
-    kept = []
-    for message in messages:
-        content = message.get("content") if isinstance(message, dict) else None
-        if isinstance(content, str) and content.startswith(PREFIX):
-            continue
-        kept.append(message)
-    kept.append({"role": "user", "content": block["text"]})
-    messages[:] = kept
+    base = messages[0].get("content") or ""
+    marker = "\n\n" + PREFIX
+    if marker in base:
+        base = base.split(marker)[0]
+    messages[0] = {**messages[0], "content": base + marker + block["text"][len(PREFIX):]}
     return block
 
 

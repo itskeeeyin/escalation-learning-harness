@@ -279,6 +279,8 @@ class RoutingAndDecisionTests(unittest.TestCase):
             loop.run(stop_after=3)
         self.assertEqual(len(loop.messages), 7)
         self.assertEqual(loop.messages[0]["role"], "system")
+        self.assertIn("Case state.", loop.messages[0]["content"])
+        self.assertIn("Remaining:", loop.messages[0]["content"])
         expected = [
             ("read_case_evidence", {}),
             ("read_sample_records", {"tool": "pagerduty"}),
