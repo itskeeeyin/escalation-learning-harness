@@ -67,6 +67,8 @@ def add_step(trace, **fields):
         step["decision"] = fields["decision"]
     if fields.get("routing") is not None:
         step["routing"] = fields["routing"]
+    if fields.get("next_step") is not None:
+        step["next_step"] = fields["next_step"]
     trace["steps"].append(step)
     return step
 

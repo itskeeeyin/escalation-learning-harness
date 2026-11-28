@@ -78,6 +78,21 @@ def evaluate(tmp):
         early_done,
     ))
 
+    followed = run_scripted("follow_hints", checkpoint_path=tmp / "hints.json")
+    first = next(step for step in followed["steps"] if step.get("failure_class"))
+    ok = (
+        first["failure_class"] == "PolicyGate"
+        and first.get("next_step", {}).get("tool") == "record_intake"
+        and "record_intake" in first["result"]
+        and followed["outcome"].get("completed") is True
+        and followed["outcome"].get("failure_class") is None
+    )
+    results.append(_case(
+        "follow_hints", ok,
+        [] if ok else ["Expected an out-of-order run_learning to name record_intake and then finish."],
+        followed,
+    ))
+
     duplicate = run_scripted("duplicate_proposal", checkpoint_path=tmp / "duplicate.json")
     second = [step for step in duplicate["steps"] if step["name"] == "propose_jira"][1]
     ok = (

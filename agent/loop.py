@@ -292,6 +292,7 @@ class AgentLoop:
                         name=call.name, arguments=call.arguments, result=str(exc),
                         failure_class=exc.failure_class,
                         decision=_tool_decision(turn.decision, call.name),
+                        next_step=getattr(exc, "next_step", None),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
                     if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed, SkipIntake, WriteAlreadyApproved, DuplicateProposal)):

@@ -15,10 +15,11 @@ Counts are taken from the committed trace files. `small` and `large` are model t
 | 5 | `traces/live/esc-1042-foundry-run5.json` | no | EffectivenessUnconfirmed | 0.069861 | 19 | 8 | 11 |
 | 6 | `traces/live/esc-1042-foundry-run6.json` | yes | none | 0.129246 | 26 | 6 | 20 |
 | 7 | `traces/live/esc-1042-foundry-run7.json` | no | SkipIntake | 0.000826 | 2 | 2 | 0 |
-| 8 | `traces/live/esc-1042-foundry.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
+| 8 | `traces/live/esc-1042-foundry-run8.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
 | 9 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
+| 10 | | | | | | | |
 
-Run 9 is a placeholder for the next live run. The current `traces/live/esc-1042-foundry.json` is run 8, committed at `f724ceb`.
+Run 10 is a placeholder for the next live run. The current `traces/live/esc-1042-foundry.json` is run 9. Run 8 is `traces/live/esc-1042-foundry-run8.json`.
 
 ## PR 13 — obligations and confidence streak
 
@@ -77,8 +78,17 @@ Run 9 is a placeholder for the next live run. The current `traces/live/esc-1042-
 ## PR 18 — write loop and stall handoff
 
 - Date: 2026-11-28
-- Context: Run 8 (`traces/live/esc-1042-foundry.json` at `f724ceb`) called `propose_jira` 15 times, approved proposal 0, then called `approve_write` on that approved write until `RepeatedGateLoop`. It never called `execute_write`. Cost 0.019011, 27 turns, all answered by the small model.
+- Context: Run 8 (`traces/live/esc-1042-foundry-run8.json`, recorded when that file was `traces/live/esc-1042-foundry.json` at `f724ceb`) called `propose_jira` 15 times, approved proposal 0, then called `approve_write` on that approved write until `RepeatedGateLoop`. It never called `execute_write`. Cost 0.019011, 27 turns, all answered by the small model.
 - Decision: `approve_write` on an already-approved write raises `WriteAlreadyApproved` and names `execute_write` with that proposal index. `propose_jira`, `propose_slack`, and `propose_servicenow` raise `DuplicateProposal` when an open proposed or approved write for the same tool and operation exists, and name `approve_write` or `execute_write`. Both are recoverable and count toward `RepeatedGateLoop`. In `RoutedModel`, the same small-model tool on 3 consecutive turns (`CRUSOE_STALL_TURNS`, default 3), or the same recoverable gate twice in a row, sends the next turn to the large model as `escalate:stall:<tool or error class>`. `retry:confidence` is unchanged.
 - Alternatives: Stop at `RepeatedGateLoop` only, which is what run 8 did. Collapse duplicate proposals into the first write without telling the model.
 - Consequences: A second propose or a second approve stays on the trace and names the next tool. After two identical gates, the following turn does not call the small model. The third identical tool call is answered by the large model.
 - Commit / PR: `141bc93` on PR 18.
+
+## PR 18 — next-step hints on recoverable gates
+
+- Date: 2026-11-28
+- Context: Run 9 (`traces/live/esc-1042-foundry.json`) hit `StepBudgetExceeded` at 40 turns. It recorded 15 `PolicyGate` errors and 3 `EffectivenessUnconfirmed` errors while calling draft, recovery, learning, and proof tools out of order. `run_learning` never succeeded, so `approve_plan`, completion evidence, engineering proof, verify, close, and `complete_run` never ran. Cost 0.105514. 30 turns stayed on the small model and 10 went to the large model.
+- Decision: Every recoverable `PolicyGate`, `EffectivenessUnconfirmed`, `CloseBeforeVerification`, and `CaseIncomplete` carries `next_step` with `tool`, `args`, and `reason`, derived from the case state. The same hint is in the message, including required arguments when they are known. Example: recovery is not confirmed, so the next call is `confirm_recovery`.
+- Alternatives: Leave the harness sentence as the only hint. Auto-advance the harness to the next legal command.
+- Consequences: A scripted out-of-order `run_learning` names `record_intake` and the rest of the happy path can still finish. The trace step stores `next_step` even when the message text is shortened.
+- Commit / PR: PR 18.

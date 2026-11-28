@@ -807,6 +807,43 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertEqual(stalled.routing["answered_by"], "large")
         self.assertEqual(gated.small.index, 0)
 
+    def test_learning_path_gates_name_the_next_tool(self):
+        from agent.failures import CaseIncomplete, CloseBeforeVerification, EffectivenessUnconfirmed, PolicyGate
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+
+        def before(name):
+            executor = ToolExecutor()
+            for call in HAPPY_ESC_1042:
+                if call["name"] == name:
+                    break
+                registry.call(executor, call["name"], call.get("arguments") or {})
+            return executor
+
+        checks = (
+            ("confirm_recovery", "run_learning", PolicyGate, "confirm_recovery", {}),
+            ("run_learning", "approve_plan", PolicyGate, "run_learning", {}),
+            ("approve_plan", "load_completion_evidence", PolicyGate, "approve_plan", {}),
+            ("load_completion_evidence", "return_engineering_proof", PolicyGate, "load_completion_evidence", {}),
+            ("return_engineering_proof", "verify_change", EffectivenessUnconfirmed, "return_engineering_proof", {}),
+            ("resubmit_engineering_proof", "verify_change", EffectivenessUnconfirmed, "resubmit_engineering_proof", {}),
+            ("verify_change", "close_case", CloseBeforeVerification, "verify_change", {"action_id": "ENG"}),
+            ("close_case", "complete_run", CaseIncomplete, "close_case", {}),
+        )
+        for ready, blocked, cls, tool, args in checks:
+            executor = before(ready)
+            method = getattr(executor, blocked)
+            payload = {"action_id": "ENG"} if blocked == "verify_change" else {}
+            with self.assertRaises(cls, msg=blocked) as caught:
+                method(payload)
+            step = caught.exception.next_step
+            self.assertEqual(step["tool"], tool, blocked)
+            self.assertEqual(step["args"], args, blocked)
+            self.assertIn(tool, str(caught.exception), blocked)
+            self.assertIn("next", str(caught.exception), blocked)
+
 
 if __name__ == "__main__":
     unittest.main()

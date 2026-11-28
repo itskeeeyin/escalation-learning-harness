@@ -8,8 +8,9 @@ Messages name the gate. They do not include environment values or credentials.
 class AgentFailure(Exception):
     """Base class. ``failure_class`` is the class name, stable for traces and evals."""
 
-    def __init__(self, message):
+    def __init__(self, message, next_step=None):
         self.failure_class = type(self).__name__
+        self.next_step = next_step
         super().__init__(message)
 
 
