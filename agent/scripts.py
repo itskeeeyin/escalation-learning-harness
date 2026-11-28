@@ -48,6 +48,8 @@ def _until(name):
     raise KeyError(name)
 
 
+SKIP_KNOWN_ERROR = [call for call in HAPPY_ESC_1042 if call["name"] not in {"match_recurrence", "match_known_error"}]
+
 SKIP_RESUBMIT = _until("return_engineering_proof") + [
     {"name": "verify_change", "arguments": {"action_id": "ENG"}},
 ]
@@ -72,6 +74,7 @@ SCRIPTS = {
     "close_without_effectiveness": CLOSE_WITHOUT_EFFECTIVENESS,
     "early_complete": EARLY_COMPLETE,
     "skip_resubmit": SKIP_RESUBMIT,
+    "skip_known_error": SKIP_KNOWN_ERROR,
     "lookalike": LOOKALIKE_ESC_1043,
 }
 
@@ -81,5 +84,6 @@ SCRIPT_CASE = {
     "close_without_effectiveness": "ESC-1042",
     "early_complete": "ESC-1042",
     "skip_resubmit": "ESC-1042",
+    "skip_known_error": "ESC-1042",
     "lookalike": "ESC-1043",
 }

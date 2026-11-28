@@ -41,8 +41,9 @@ SYSTEM = (
     "Those two arguments are removed before the tool runs. "
     "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
     "Make one tool call per turn unless the calls are independent reads. "
-    "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8. "
-    "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, verify every required change, propose and approve and dry-run the customer update, close_case, then complete_run. "
+    "Example: call read_case_evidence with arguments reason 'The case evidence ids come before classification.' and confidence 0.8. "
+    "confidence is a number from 0 to 1. A numeric string, a percent, or high, medium, or low is accepted. "
+    "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, match_recurrence, match_known_error, verify every required change, propose and approve and dry-run the customer update, close_case, then complete_run. "
     "complete_run is rejected until every one of those is done. "
     "Engineering verification order is return_engineering_proof, then resubmit_engineering_proof, then verify_change for ENG. "
     "verify_change before the resubmit is rejected and names resubmit_engineering_proof."
@@ -167,6 +168,7 @@ class AgentLoop:
         extra = payload["executor"]
         self.executor.priority = extra.get("priority")
         self.executor.known_error = extra.get("known_error")
+        self.executor.recurrence_matched = bool(extra.get("recurrence_matched"))
         self.executor.kedb = list(extra.get("kedb") or [])
         self.executor.handoffs = dict(extra.get("handoffs") or {})
         self.model.index = payload["script_index"]
@@ -188,6 +190,7 @@ class AgentLoop:
             "executor": {
                 "priority": self.executor.priority,
                 "known_error": self.executor.known_error,
+                "recurrence_matched": self.executor.recurrence_matched,
                 "kedb": self.executor.kedb,
                 "handoffs": self.executor.handoffs,
             },

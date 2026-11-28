@@ -78,6 +78,22 @@ def evaluate(tmp):
         early_done,
     ))
 
+    skipped_error = run_scripted("skip_known_error", checkpoint_path=tmp / "known.json")
+    recorded = [step.get("failure_class") for step in skipped_error["steps"]]
+    close = next(step for step in skipped_error["steps"] if step["name"] == "close_case")
+    ok = (
+        "CaseIncomplete" in recorded
+        and "match_recurrence" in close["result"]
+        and "match_known_error" in close["result"]
+        and skipped_error["outcome"].get("completed") is not True
+        and skipped_error["outcome"].get("known_error") is None
+    )
+    results.append(_case(
+        "skip_known_error", ok,
+        [] if ok else [f"Expected CaseIncomplete for the skipped known error, got {recorded}."],
+        skipped_error,
+    ))
+
     lookalike = run_scripted("lookalike", checkpoint_path=tmp / "lookalike.json")
     failures = lookalike_failures(lookalike)
     results.append(_case("lookalike_esc_1043", not failures, failures, lookalike))

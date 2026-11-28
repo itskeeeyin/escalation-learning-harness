@@ -85,6 +85,7 @@ class ToolExecutor:
         self.writes = []
         self.priority = None
         self.known_error = None
+        self.recurrence_matched = False
         self.kedb = []
         self.handoffs = {}
         self.adapters = {
@@ -148,6 +149,7 @@ class ToolExecutor:
         rows = recurrence()
         matched = [row["id"] for row in rows if row["match"]]
         excluded = [row["id"] for row in rows if not row["match"]]
+        self.recurrence_matched = True
         return json.dumps({"sample": True, "matched": matched, "excluded": excluded})
 
     def match_known_error(self, arguments):
@@ -280,10 +282,11 @@ class ToolExecutor:
                 "Close is blocked until every assigned change is verified effective. "
                 "Verified changes are missing. Call verify_change for each assigned action before close_case."
             )
-        owed = self.open_obligations()
+        owed = self.missing_known_error() + self.open_obligations()
         if owed:
             detail = "; ".join(f"{item['need']} is open. Call {item['tool']}." for item in owed)
-            raise ObligationsOpen(f"Close is blocked. {detail}")
+            kind = CaseIncomplete if self.missing_known_error() else ObligationsOpen
+            raise kind(f"Close is blocked. {detail}")
         return self.apply_command("close") + " Call complete_run. Do not open another case in this run."
 
     def start_lookalike(self, arguments):
@@ -384,6 +387,16 @@ class ToolExecutor:
             raise PolicyGate("A write receipt reported network=true. The agent only dry-runs.")
         return f"Write {index} finished as {receipt['status']}. network=false.{note} {self.obligations_line()}"
 
+    def missing_known_error(self):
+        if self.harness.picker_stage:
+            return []
+        items = []
+        if not self.recurrence_matched:
+            items.append({"need": "recurrence has not been matched", "tool": "match_recurrence"})
+        if self.known_error != KNOWN_ERROR_ID:
+            items.append({"need": "the known error is not recorded", "tool": "match_known_error"})
+        return items
+
     def missing_completion(self):
         """Steps still required before complete_run on the practice case.
 
@@ -405,6 +418,8 @@ class ToolExecutor:
             items.append(("required changes are not verified", "verify_change"))
         if self.harness.stage != "Closed":
             items.append(("the case is not closed", "close_case"))
+        for owed in self.missing_known_error():
+            items.append((owed["need"] + " is open", owed["tool"]))
         for owed in self.open_obligations():
             items.append((f"{owed['need']} is open", owed["tool"]))
         return items
@@ -504,8 +519,14 @@ def tool_specs():
 def published_parameters(parameters):
     """Every tool asks for a reason and a confidence. Both are removed before the tool runs."""
     properties = dict(parameters.get("properties") or {})
-    properties["reason"] = {"type": "string", "description": "One-line reason for this call."}
-    properties["confidence"] = {"type": "number", "description": "Confidence from 0 to 1 for this call."}
+    properties["reason"] = {
+        "type": "string",
+        "description": "One sentence saying why this call is next. Example: The case evidence ids come before classification.",
+    }
+    properties["confidence"] = {
+        "type": "number",
+        "description": "Number from 0 to 1, for example 0.8. A numeric string, a percent such as 80%, or high, medium, or low is also accepted.",
+    }
     required = list(parameters.get("required") or [])
     for name in ("reason", "confidence"):
         if name not in required:

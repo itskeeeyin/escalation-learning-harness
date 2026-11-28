@@ -625,6 +625,96 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
         self.assertIn("resubmit_engineering_proof", SYSTEM)
 
+    def test_confidence_forms_and_one_small_retry(self):
+        from agent.model import absorb_decision_args, normalize_confidence
+        from agent.tools import Registry
+
+        self.assertEqual(normalize_confidence("0.8"), (0.8, "confidence_string"))
+        self.assertEqual(normalize_confidence("80%"), (0.8, "confidence_percent"))
+        self.assertEqual(normalize_confidence("high"), (0.8, "confidence_word"))
+        self.assertEqual(normalize_confidence(0.8), (0.8, None))
+        packed = absorb_decision_args(ModelTurn(
+            tool_calls=[ToolCall("read_case_evidence", {}, "json-1")],
+            text='{"reason": "The case evidence ids come before classification.", "confidence": "medium"}',
+            prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+        ))
+        self.assertEqual(packed.confidence, 0.5)
+        self.assertEqual(packed.confidence_form, "content_json")
+        self.assertIn("case evidence", packed.decision["reason"])
+
+        class Sequence:
+            name = "foundry"
+            model_id = "stub-small"
+
+            def __init__(self, turns):
+                self.turns = list(turns)
+                self.calls = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.calls += 1
+                spec = self.turns.pop(0)
+                return ModelTurn(
+                    tool_calls=[ToolCall("read_case_evidence", spec.get("arguments") or {}, "c")],
+                    text=spec.get("text") or "",
+                    prompt_tokens=spec.get("prompt_tokens", 10),
+                    completion_tokens=spec.get("completion_tokens", 1),
+                    cost_usd=0.0, latency_s=0.0,
+                )
+
+        tools = [tool for tool in Registry().schemas() if tool["function"]["name"] == "read_case_evidence"]
+
+        def route(turns):
+            small = Sequence(turns)
+            large = ScriptedModel([{"name": "read_case_evidence", "reason": "large", "relied_on": "case evidence", "confidence": 0.9}])
+            model = RoutedModel(small, large, backend="routed")
+            turn = model.complete([{"role": "system", "content": "practice"}], tools)
+            return small, turn
+
+        small, turn = route([{"arguments": {"confidence": "high", "reason": "Visible evidence."}}])
+        self.assertEqual(small.calls, 1)
+        self.assertEqual(turn.routing["routing_decision"], "normalize:confidence_word")
+        self.assertEqual(turn.routing["answered_by"], "small")
+        self.assertEqual(turn.confidence, 0.8)
+
+        small, turn = route([
+            {"arguments": {"reason": "Visible evidence."}, "prompt_tokens": 11},
+            {"arguments": {"reason": "Visible evidence.", "confidence": 0.9}, "prompt_tokens": 7},
+        ])
+        self.assertEqual(small.calls, 1 + 1)
+        self.assertEqual(turn.routing["routing_decision"], "retry:confidence")
+        self.assertEqual(turn.routing["answered_by"], "small")
+        self.assertIsNone(turn.routing["escalation_reason"])
+        self.assertEqual(turn.routing["models"]["small"]["prompt_tokens"], 18)
+
+        small, turn = route([
+            {"arguments": {}},
+            {"arguments": {"confidence": "80%", "reason": "Visible evidence."}},
+        ])
+        self.assertEqual(turn.routing["routing_decision"], "retry:confidence_percent")
+        self.assertEqual(turn.confidence, 0.8)
+        self.assertEqual(turn.routing["answered_by"], "small")
+
+    def test_skip_known_error_blocks_close(self):
+        from agent.failures import CaseIncomplete
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+        executor = ToolExecutor()
+        registry = Registry()
+        for call in HAPPY_ESC_1042:
+            if call["name"] in {"match_recurrence", "match_known_error", "close_case", "complete_run"}:
+                continue
+            registry.call(executor, call["name"], call.get("arguments") or {})
+        with self.assertRaises(CaseIncomplete) as caught:
+            executor.close_case({})
+        self.assertIn("match_recurrence", str(caught.exception))
+        self.assertIn("match_known_error", str(caught.exception))
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("skip_known_error", checkpoint_path=Path(tmp) / "known.json")
+        self.assertIn("CaseIncomplete", [step.get("failure_class") for step in trace["steps"]])
+        self.assertIsNone(trace["outcome"].get("known_error"))
+        self.assertIsNot(trace["outcome"].get("completed"), True)
+        self.assertIn("match_known_error", SYSTEM)
+
 
 if __name__ == "__main__":
     unittest.main()
