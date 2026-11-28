@@ -902,6 +902,36 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
         self.assertTrue(any(step.get("failure_class") == "StepAlreadyDone" for step in trace["steps"]))
 
+    def test_checklist_shrinks_and_omits_finished_steps(self):
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+        executor = ToolExecutor()
+        from agent.checklist import checklist
+
+        before = checklist(executor)
+        self.assertIn("record_intake", before["remaining"])
+        self.assertNotIn("record_intake", before["done"])
+        self.assertEqual(before["next"]["tool"], "record_intake")
+        for call in HAPPY_ESC_1042:
+            if call["name"] == "load_recovery_evidence":
+                break
+            registry.call(executor, call["name"], call.get("arguments") or {})
+        after = checklist(executor)
+        self.assertIn("record_intake", after["done"])
+        self.assertIn("approve_draft", after["done"])
+        self.assertNotIn("record_intake", after["remaining"])
+        self.assertNotIn("approve_draft", after["remaining"])
+        self.assertEqual(after["remaining"][0], "load_recovery_evidence")
+        self.assertEqual(after["next"], {"tool": "load_recovery_evidence", "args": {}})
+        self.assertTrue(after["text"].startswith("Case state."))
+        trace = run_scripted("happy", stop_after=1)
+        model_step = next(step for step in trace["steps"] if step["kind"] == "model")
+        self.assertRegex(model_step["timestamp"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        self.assertEqual(model_step["checklist"]["remaining"][0], "record_intake")
+        self.assertNotIn("record_intake", model_step["checklist"]["done"])
+
 
 if __name__ == "__main__":
     unittest.main()

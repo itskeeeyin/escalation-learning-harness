@@ -21,10 +21,17 @@ class AuditTests(unittest.TestCase):
                     "index": 0,
                     "kind": "model",
                     "name": "foundry",
-                    "arguments": {"note": "Bearer sk-test-secret-value"},
+                    "arguments": {
+                        "tool_calls": [{
+                            "id": "call_should_not_appear",
+                            "name": "approve_draft",
+                            "arguments": {"note": "Bearer sk-test-secret-value"},
+                        }],
+                    },
                     "result": None,
                     "failure_class": None,
                     "cost_usd": 0.01,
+                    "latency_s": 1.25,
                     "routing": {"answered_by": "small", "routing_decision": "stay"},
                     "decision": {"tool": "approve_draft"},
                 },
@@ -58,8 +65,11 @@ class AuditTests(unittest.TestCase):
         rows = audit_rows(trace)
         self.assertEqual(rows[0]["actor"], "small model")
         self.assertEqual(rows[0]["status"], "ok")
-        self.assertNotIn("sk-test", rows[0]["args"])
-        self.assertIn("[redacted]", rows[0]["args"])
+        self.assertEqual(rows[0]["timestamp"], "not recorded")
+        self.assertEqual(rows[0]["duration_s"], 1.25)
+        self.assertEqual(rows[0]["call"], "approve_draft(note=[redacted])")
+        self.assertNotIn("call_should_not_appear", rows[0]["call"])
+        self.assertNotIn("tool_calls", rows[0]["call"])
         self.assertEqual(rows[1]["actor"], "harness")
         self.assertEqual(rows[1]["status"], "recoverable error")
         self.assertEqual(rows[1]["failure_class"], "StepAlreadyDone")
@@ -68,13 +78,18 @@ class AuditTests(unittest.TestCase):
         summary = audit_summary(trace)
         self.assertEqual(summary["error_counts"]["StepAlreadyDone"], 1)
         self.assertEqual(summary["error_counts"]["StepBudgetExceeded"], 1)
-        self.assertIn("known error is not recorded", summary["open_obligations"])
+        self.assertIn("record_intake", summary["open_obligations"])
+        self.assertNotIn("case stage is Verify", summary["open_obligations"])
         markdown = render(trace, "md")
         self.assertIn("StepAlreadyDone", markdown)
         self.assertIn("## Summary", markdown)
+        self.assertIn("not recorded", markdown)
         self.assertNotIn("sk-test", markdown)
+        self.assertNotIn("call_should_not_appear", markdown)
         self.assertIn("load_recovery_evidence", render(trace, "csv"))
-        self.assertIn("StepBudgetExceeded", render(trace, "jsonl"))
+        jsonl = render(trace, "jsonl")
+        self.assertIn("StepBudgetExceeded", jsonl)
+        self.assertIn("call_should_not_appear", jsonl)
 
     def test_missing_and_malformed_files(self):
         with self.assertRaises(TraceFileMissing):

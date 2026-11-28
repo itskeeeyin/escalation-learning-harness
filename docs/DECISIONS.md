@@ -17,10 +17,11 @@ Counts are taken from the committed trace files. `small` and `large` are model t
 | 7 | `traces/live/esc-1042-foundry-run7.json` | no | SkipIntake | 0.000826 | 2 | 2 | 0 |
 | 8 | `traces/live/esc-1042-foundry-run8.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
 | 9 | `traces/live/esc-1042-foundry-run9.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
-| 10 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.092086 | 40 | 32 | 8 |
+| 10 | `traces/live/esc-1042-foundry-run10.json` | no | StepBudgetExceeded | 0.092086 | 40 | 32 | 8 |
 | 11 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.058189 | 40 | 37 | 3 |
+| 12 | | | | | | | |
 
-The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/live/esc-1042-foundry-run10.json`. Run 9 is `traces/live/esc-1042-foundry-run9.json`. Run 8 is `traces/live/esc-1042-foundry-run8.json`.
+The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/live/esc-1042-foundry-run10.json`. Run 12 is a placeholder for the next live run.
 
 ## PR 13 — obligations and confidence streak
 
@@ -97,7 +98,7 @@ The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/liv
 ## PR 18 — finished steps and known-error order
 
 - Date: 2026-11-28
-- Context: Run 10 (`traces/live/esc-1042-foundry.json` at `47cce6f`) hit `StepBudgetExceeded` at 40 turns. Cost 0.092086. 32 turns stayed on the small model and 8 went to the large model. Next-step hints were followed on 11 of 14 errors, then the model called `approve_draft`, `approve_plan`, and `load_completion_evidence` again after those steps were already done. It never called `match_known_error` (`known_error` stayed null) and never called `verify_change` for EXEC.
+- Context: Run 10 (`traces/live/esc-1042-foundry-run10.json`, recorded when that file was `traces/live/esc-1042-foundry.json` at `47cce6f`) hit `StepBudgetExceeded` at 40 turns. Cost 0.092086. 32 turns stayed on the small model and 8 went to the large model. Next-step hints were followed on 11 of 14 errors, then the model called `approve_draft`, `approve_plan`, and `load_completion_evidence` again after those steps were already done. It never called `match_known_error` (`known_error` stayed null) and never called `verify_change` for EXEC.
 - Decision: A tool whose step is already complete raises `StepAlreadyDone` with `next_step` aimed at the next incomplete step. `DuplicateProposal` also stores `next_step` (`approve_write` or `execute_write`, with `proposal_index`). Both stay recoverable and count toward `RepeatedGateLoop`. After `match_recurrence` succeeds, `match_known_error` is the required next case-path tool. Any other case-path tool raises `PolicyGate` with that `next_step` until the known error is recorded.
 - Alternatives: Let the harness reject the repeat with the old `PolicyGate` text. Record the known error automatically inside `match_recurrence`.
 - Consequences: A second `approve_draft` names `load_recovery_evidence` and the rest of the path can still finish. `run_learning` immediately after `match_recurrence` names `match_known_error` and does not run the learning agents.
@@ -107,7 +108,25 @@ The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/liv
 
 - Date: 2026-11-28
 - Context: Run 10 left a 40-turn trace. A support review needs the same file as a chronological log without opening the JSON.
-- Decision: `python3 -m agent.audit <trace.json> [--format md|jsonl|csv]` renders timestamp, turn, step, actor (small model, large model, or harness), tool and redacted arguments, status (`ok`, `recoverable error`, or `hard stop`), failure class, message, `next_step`, routing decision, and cost. The log ends with completed, failure class, error counts, and open obligations still visible on the outcome. Missing and unreadable files raise `TraceFileMissing` and `TraceMalformed`. The Streamlit page has an Audit log section with an errors-only filter and a download button. `docs/audit-esc-1042-run10.md` is the rendered log for the current live trace.
+- Decision: `python3 -m agent.audit <trace.json> [--format md|jsonl|csv]` renders timestamp, turn, step, actor (small model, large model, or harness), tool and redacted arguments, status (`ok`, `recoverable error`, or `hard stop`), failure class, message, `next_step`, routing decision, and cost. The log ends with completed, failure class, error counts, and open obligations still visible on the outcome. Missing and unreadable files raise `TraceFileMissing` and `TraceMalformed`. The Streamlit page has an Audit log section with an errors-only filter and a download button. `docs/audit-esc-1042-run10.md` is the rendered log for run 10.
 - Alternatives: Keep the step table in Streamlit as the only review surface.
 - Consequences: The renderer does not rewrite `traces/live`. Credential-shaped text is replaced in the rendered log.
 - Commit / PR: `b1c420f` on PR 18.
+
+## PR 18 — remaining-steps checklist
+
+- Date: 2026-11-28
+- Context: Run 11 (`traces/live/esc-1042-foundry.json` at `7225009`) hit `StepBudgetExceeded` at 40 turns. Cost 0.058189. 37 turns stayed on the small model and 3 went to the large model. `next_step` was followed on 14 of 14 errors. Eleven `StepAlreadyDone` repeats, an early `complete_run`, and an early `verify_change` for EXEC used the turns before EXEC was verified, before `close_case`, and before a successful `complete_run`.
+- Decision: Before each model turn the harness sends one short case-state block: completed steps, remaining steps in the required order, and the single next tool with arguments when they are known. The model step stores a hash plus those lists. Finished steps are not listed as remaining.
+- Alternatives: Keep sending only the error's `next_step` after a bad call. Append a new state message on every turn and leave the old ones in the thread.
+- Consequences: The scripted happy path still completes. A fresh turn names `record_intake`. After the draft is approved, that step is in the done list and the next tool is `load_recovery_evidence`.
+- Commit / PR: PR 18.
+
+## PR 18 — audit log times and remaining steps
+
+- Date: 2026-11-28
+- Context: Run 11's audit log used the recording date as every step time and showed raw `tool_calls` JSON, including call ids. The summary named the stage instead of the steps still open.
+- Decision: New traces store an ISO 8601 wall-clock timestamp on each step. A trace step with no timestamp is rendered as `not recorded`; the turn and step numbers keep the order, and no time is invented. Markdown and CSV show `tool(args)` for model rows. JSONL keeps the full arguments. Each row includes `duration_s` when the step stored latency. The summary's open obligations are the required steps that never succeeded. `docs/audit-esc-1042-run11.md` is that rendering of the current live trace.
+- Alternatives: Copy `recorded_on` onto every step. Leave the call id in the markdown table.
+- Consequences: Run 11's log says `not recorded` on every row. A new scripted step matches `YYYY-MM-DDTHH:MM:SSZ`.
+- Commit / PR: PR 18.

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from integrations.base import WriteProposal
 
+from agent.checklist import checklist_record, publish_checklist
 from agent.checkpoint import dumps_checkpoint, export_harness, load_checkpoint
 from agent.failures import (
     HARD_STOPS,
@@ -236,6 +237,7 @@ class AgentLoop:
                     failure_class="ModelRetry",
                 )
 
+            state = publish_checklist(self.messages, self.executor)
             try:
                 if isinstance(self.model, ScriptedModel):
                     turn = self.model.complete(self.messages, schemas)
@@ -258,6 +260,7 @@ class AgentLoop:
                 tokens=turn.prompt_tokens + turn.completion_tokens,
                 cost_usd=turn.cost_usd, latency_s=turn.latency_s,
                 decision=turn.decision, routing=turn.routing,
+                checklist=checklist_record(state),
             )
             if self.trace["totals"]["cost_usd"] > self.cost_budget:
                 failure = CostBudgetExceeded(

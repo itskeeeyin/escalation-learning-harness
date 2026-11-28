@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from agent.checklist import remaining_from_trace
 from agent.failures import HARD_STOPS, TraceFileMissing, TraceMalformed
 from agent.trace import SECRET
 
@@ -20,14 +21,14 @@ COLUMNS = (
     "turn",
     "step",
     "actor",
-    "tool",
-    "args",
+    "call",
     "status",
     "failure_class",
     "message",
     "next_step",
     "routing_decision",
     "cost_usd",
+    "duration_s",
 )
 
 
@@ -80,8 +81,28 @@ def _tool(step):
     return decision.get("tool") or step.get("name") or ""
 
 
-def audit_rows(trace):
-    recorded = trace.get("recorded_on") or ""
+def _call_summary(step):
+    """tool(args) without call ids. Model rows read the nested tool call, not the raw envelope."""
+    arguments = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
+    calls = arguments.get("tool_calls") if step.get("kind") == "model" else None
+    if isinstance(calls, list) and calls:
+        parts = []
+        for call in calls:
+            if not isinstance(call, dict):
+                continue
+            name = call.get("name") or ""
+            args = call.get("arguments") if isinstance(call.get("arguments"), dict) else {}
+            body = ", ".join(f"{key}={args[key]}" for key in sorted(args) if key not in {"reason", "confidence"})
+            parts.append(f"{name}({body})")
+        return redact(" ".join(parts))
+    name = _tool(step)
+    body = ", ".join(
+        f"{key}={arguments[key]}" for key in sorted(arguments) if key not in {"reason", "confidence", "tool_calls"}
+    )
+    return redact(f"{name}({body})" if name else "")
+
+
+def audit_rows(trace, *, full_args=False):
     turn = 0
     rows = []
     for step in trace["steps"]:
@@ -92,43 +113,32 @@ def audit_rows(trace):
         if decision is None:
             decision = routing.get("escalation_reason")
         failure = step.get("failure_class") or ""
-        rows.append({
-            "timestamp": step.get("timestamp") or recorded,
+        row = {
+            "timestamp": step.get("timestamp") or "not recorded",
             "turn": turn,
             "step": step.get("index"),
             "actor": _actor(step),
-            "tool": _tool(step),
-            "args": redact(step.get("arguments") or {}),
+            "call": _call_summary(step),
             "status": _status(failure),
             "failure_class": failure,
             "message": redact(step.get("result") or "") if failure else "",
             "next_step": redact(step.get("next_step")) if step.get("next_step") else "",
             "routing_decision": decision or "",
             "cost_usd": step.get("cost_usd") if step.get("cost_usd") is not None else "",
-        })
+            "duration_s": step["latency_s"] if "latency_s" in step else "",
+        }
+        if full_args:
+            row["args"] = redact(step.get("arguments") or {})
+        rows.append(row)
     return rows
 
 
 def open_obligations(trace):
-    """Unfinished work still visible on the trace outcome."""
-    outcome = trace.get("outcome") if isinstance(trace.get("outcome"), dict) else {}
-    items = []
-    if outcome.get("known_error") in (None, ""):
-        items.append("known error is not recorded")
-    state = outcome.get("incident_state") or outcome.get("stage")
-    if state and state != "Closed":
-        items.append(f"case stage is {state}")
-    writes = outcome.get("write_states")
-    if isinstance(writes, list):
-        for index, item in enumerate(writes):
-            if not isinstance(item, dict):
-                continue
-            receipt = item.get("receipt") if isinstance(item.get("receipt"), dict) else None
-            if receipt is None or receipt.get("network") is not False:
-                items.append(f"write {index} has no dry-run receipt")
-    if not items and outcome.get("completed") is True:
+    """Required steps that never succeeded. Names the steps, not only the stage."""
+    remaining = remaining_from_trace(trace)
+    if not remaining and (trace.get("outcome") or {}).get("completed") is True:
         return ["none"]
-    return items or ["none recorded on the outcome"]
+    return remaining or ["none"]
 
 
 def audit_summary(trace):
@@ -174,7 +184,7 @@ def render_md(trace):
 
 
 def render_jsonl(trace):
-    lines = [json.dumps(row, sort_keys=True) for row in audit_rows(trace)]
+    lines = [json.dumps(row, sort_keys=True) for row in audit_rows(trace, full_args=True)]
     lines.append(json.dumps({"summary": audit_summary(trace)}, sort_keys=True))
     return "\n".join(lines) + "\n"
 
