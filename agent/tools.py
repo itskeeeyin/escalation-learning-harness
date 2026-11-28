@@ -223,11 +223,13 @@ class ToolExecutor:
         action = self.harness.actions.get(action_id)
         if self.harness.stage != "Verify" or not self.harness.proof_available or not action:
             raise EffectivenessUnconfirmed(
-                "Effectiveness is unconfirmed. Verification needs an assigned change and loaded evidence."
+                "Effectiveness is unconfirmed. Verification needs an assigned change and loaded evidence. "
+                "Call load_completion_evidence before verify_change."
             )
         if action_id == "ENG" and not action.get("proof_ready"):
             raise EffectivenessUnconfirmed(
-                "Engineering effectiveness is unconfirmed until the returned proof is resubmitted."
+                "Engineering effectiveness is unconfirmed until the returned proof is resubmitted. "
+                "Call resubmit_engineering_proof first."
             )
         if action.get("state") == "Verified":
             raise PolicyGate(f"{action_id} is already verified.")

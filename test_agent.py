@@ -588,6 +588,43 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIsNot(trace["outcome"].get("completed"), True)
         self.assertIn("confirm priority", SYSTEM)
 
+    def test_verify_before_resubmit_is_recoverable_and_three_repeats_stop(self):
+        from agent.failures import EffectivenessUnconfirmed
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        prefix = []
+        for call in HAPPY_ESC_1042:
+            prefix.append(call)
+            if call["name"] == "return_engineering_proof":
+                break
+        executor = ToolExecutor()
+        registry = Registry()
+        for call in prefix:
+            registry.call(executor, call["name"], call.get("arguments") or {})
+        with self.assertRaises(EffectivenessUnconfirmed) as caught:
+            executor.verify_change({"action_id": "ENG"})
+        self.assertIn("resubmit_engineering_proof", str(caught.exception))
+        registry.call(executor, "resubmit_engineering_proof", {})
+        result = executor.verify_change({"action_id": "ENG"})
+        self.assertIn("verify applied", result)
+
+        recover = prefix + [
+            {"name": "verify_change", "arguments": {"action_id": "ENG"}},
+            {"name": "resubmit_engineering_proof"},
+            {"name": "verify_change", "arguments": {"action_id": "ENG"}},
+        ]
+        repeat = prefix + [{"name": "verify_change", "arguments": {"action_id": "ENG"}}] * 3
+        with tempfile.TemporaryDirectory() as tmp:
+            recovered = run_scripted("recover-verify", calls=recover, checkpoint_path=Path(tmp) / "recover.json")
+            repeated = run_scripted("repeat-verify", calls=repeat, checkpoint_path=Path(tmp) / "repeat.json")
+        verify_steps = [step for step in recovered["steps"] if step["name"] == "verify_change"]
+        self.assertEqual(verify_steps[0]["failure_class"], "EffectivenessUnconfirmed")
+        self.assertIsNone(verify_steps[1].get("failure_class"))
+        self.assertIn("verify applied", verify_steps[1]["result"])
+        self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
+        self.assertIn("resubmit_engineering_proof", SYSTEM)
+
 
 if __name__ == "__main__":
     unittest.main()

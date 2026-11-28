@@ -43,11 +43,27 @@ def evaluate(tmp):
     ))
 
     early = run_scripted("close_without_effectiveness", checkpoint_path=tmp / "close.json")
-    ok = early["outcome"].get("failure_class") == "CloseBeforeVerification"
+    recorded = [step.get("failure_class") for step in early["steps"]]
+    ok = "CloseBeforeVerification" in recorded and early["outcome"].get("completed") is not True
     results.append(_case(
         "close_without_effectiveness", ok,
-        [] if ok else [f"Expected CloseBeforeVerification, got {early['outcome'].get('failure_class')}."],
+        [] if ok else [f"Expected CloseBeforeVerification on an unfinished run, got {recorded}."],
         early,
+    ))
+
+    skipped = run_scripted("skip_resubmit", checkpoint_path=tmp / "resubmit.json")
+    recorded = [step.get("failure_class") for step in skipped["steps"]]
+    verify = next(step for step in skipped["steps"] if step["name"] == "verify_change")
+    ok = (
+        "EffectivenessUnconfirmed" in recorded
+        and "resubmit_engineering_proof" in verify["result"]
+        and skipped["outcome"].get("completed") is not True
+        and skipped["outcome"].get("failure_class") != "EffectivenessUnconfirmed"
+    )
+    results.append(_case(
+        "verify_before_resubmit", ok,
+        [] if ok else [f"Expected a recoverable EffectivenessUnconfirmed, got {recorded}."],
+        skipped,
     ))
 
     early_done = run_scripted("early_complete", checkpoint_path=tmp / "early.json")
