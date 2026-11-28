@@ -17,6 +17,7 @@ from agent.failures import (
     AgentFailure,
     CostBudgetExceeded,
     CaseIncomplete,
+    DuplicateProposal,
     EffectivenessUnconfirmed,
     ModelNoToolCall,
     ObligationsOpen,
@@ -26,6 +27,7 @@ from agent.failures import (
     SkipIntake,
     StepBudgetExceeded,
     UnknownTool,
+    WriteAlreadyApproved,
 )
 from agent.model import ScriptedModel
 from agent.scripts import SCRIPT_CASE, SCRIPTS
@@ -292,8 +294,10 @@ class AgentLoop:
                         decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed, SkipIntake)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed, SkipIntake, WriteAlreadyApproved, DuplicateProposal)):
                         turn_hits.add((call.name, exc.failure_class))
+                        if hasattr(self.model, "note_outcome"):
+                            self.model.note_outcome(exc.failure_class)
                         continue
                     return self.finish(completed=False, failure=exc)
                 network = False if call.name == "execute_write" else None
@@ -303,6 +307,8 @@ class AgentLoop:
                     decision=_tool_decision(turn.decision, call.name),
                 )
                 self.messages.append(tool_wire(call, result))
+                if hasattr(self.model, "note_outcome"):
+                    self.model.note_outcome(None)
                 if call.name == "complete_run":
                     return self.finish(completed=True)
             tripped = _advance_gate_streak(self.gate_streak, turn_hits)

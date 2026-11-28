@@ -78,6 +78,33 @@ def evaluate(tmp):
         early_done,
     ))
 
+    duplicate = run_scripted("duplicate_proposal", checkpoint_path=tmp / "duplicate.json")
+    second = [step for step in duplicate["steps"] if step["name"] == "propose_jira"][1]
+    ok = (
+        second.get("failure_class") == "DuplicateProposal"
+        and "approve_write" in second["result"]
+        and duplicate["outcome"].get("failure_class") != "DuplicateProposal"
+    )
+    results.append(_case(
+        "duplicate_proposal", ok,
+        [] if ok else ["Expected a recoverable DuplicateProposal on the second propose_jira."],
+        duplicate,
+    ))
+
+    reapprove = run_scripted("reapprove_write", checkpoint_path=tmp / "reapprove.json")
+    approvals = [step for step in reapprove["steps"] if step["name"] == "approve_write"]
+    ok = (
+        approvals[0].get("failure_class") is None
+        and approvals[1].get("failure_class") == "WriteAlreadyApproved"
+        and "execute_write" in approvals[1]["result"]
+        and reapprove["outcome"].get("failure_class") != "WriteAlreadyApproved"
+    )
+    results.append(_case(
+        "reapprove_write", ok,
+        [] if ok else ["Expected WriteAlreadyApproved to name execute_write and continue."],
+        reapprove,
+    ))
+
     recovered = run_scripted("recover_intake", checkpoint_path=tmp / "intake.json")
     confirms = [step for step in recovered["steps"] if step["name"] == "confirm_priority"]
     ok = (

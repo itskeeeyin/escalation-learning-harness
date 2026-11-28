@@ -73,6 +73,14 @@ class WriteBeforeApproval(AgentFailure):
     pass
 
 
+class WriteAlreadyApproved(AgentFailure):
+    """approve_write was called for a write that is already approved. The model can execute it."""
+
+
+class DuplicateProposal(AgentFailure):
+    """A propose tool repeated an open write. The model can approve or execute the existing one."""
+
+
 class EffectivenessUnconfirmed(AgentFailure):
     """Verification was requested out of order. The model can read the next tool and continue."""
 

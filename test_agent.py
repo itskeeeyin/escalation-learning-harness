@@ -742,6 +742,71 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIn("confirm_priority applied", confirms[1]["result"])
         self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
 
+    def test_duplicate_proposal_and_reapprove_are_recoverable(self):
+        from agent.failures import DuplicateProposal, WriteAlreadyApproved
+        from agent.tools import Registry
+        executor = ToolExecutor()
+        registry = Registry()
+        registry.call(executor, "propose_jira", {})
+        with self.assertRaises(DuplicateProposal) as caught:
+            executor.propose_jira({})
+        self.assertIn("approve_write", str(caught.exception))
+        self.assertIn("proposal_index 0", str(caught.exception))
+        registry.call(executor, "approve_write", {"proposal_index": 0})
+        with self.assertRaises(WriteAlreadyApproved) as caught:
+            executor.approve_write({"proposal_index": 0})
+        self.assertIn("execute_write", str(caught.exception))
+        repeat = [
+            {"name": "propose_jira"},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+            {"name": "approve_write", "arguments": {"proposal_index": 0}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("reapprove-repeat", calls=repeat, checkpoint_path=Path(tmp) / "repeat.json")
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+
+    def test_stall_hands_the_turn_to_the_large_model(self):
+        from agent.tools import Registry
+        tools = Registry().schemas()
+        calls = [{
+            "name": "propose_jira",
+            "reason": "The customer update is still open.",
+            "relied_on": "open obligations",
+            "confidence": 0.8,
+        }] * 3
+        small = ScriptedModel(calls)
+        large = ScriptedModel([{
+            "name": "approve_write",
+            "arguments": {"proposal_index": 0},
+            "reason": "Write 0 is already proposed.",
+            "relied_on": "write 0",
+            "confidence": 0.9,
+        }])
+        model = RoutedModel(small, large, backend="routed")
+        messages = [{"role": "system", "content": "practice"}]
+        first = model.complete(messages, tools)
+        second = model.complete(messages, tools)
+        third = model.complete(messages, tools)
+        self.assertEqual(first.routing["answered_by"], "small")
+        self.assertEqual(second.routing["answered_by"], "small")
+        self.assertEqual(third.routing["routing_decision"], "escalate:stall:propose_jira")
+        self.assertEqual(third.routing["escalation_reason"], "stall")
+        self.assertEqual(third.routing["answered_by"], "large")
+        self.assertEqual(third.tool_calls[0].name, "approve_write")
+        gated = RoutedModel(
+            ScriptedModel([{"name": "approve_write", "arguments": {"proposal_index": 0}, "reason": "Again.", "relied_on": "write 0", "confidence": 0.4}]),
+            ScriptedModel([{"name": "execute_write", "arguments": {"proposal_index": 0}, "reason": "Execute the approved write.", "relied_on": "write 0", "confidence": 0.9}]),
+            backend="routed",
+        )
+        gated.note_outcome("WriteAlreadyApproved")
+        gated.note_outcome("WriteAlreadyApproved")
+        stalled = gated.complete(messages, tools)
+        self.assertEqual(stalled.routing["routing_decision"], "escalate:stall:WriteAlreadyApproved")
+        self.assertEqual(stalled.routing["answered_by"], "large")
+        self.assertEqual(gated.small.index, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

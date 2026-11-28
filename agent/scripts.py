@@ -50,6 +50,17 @@ def _until(name):
 
 SKIP_KNOWN_ERROR = [call for call in HAPPY_ESC_1042 if call["name"] not in {"match_recurrence", "match_known_error"}]
 
+DUPLICATE_PROPOSAL = [
+    {"name": "propose_jira"},
+    {"name": "propose_jira"},
+]
+
+REAPPROVE_WRITE = [
+    {"name": "propose_jira"},
+    {"name": "approve_write", "arguments": {"proposal_index": 0}},
+    {"name": "approve_write", "arguments": {"proposal_index": 0}},
+]
+
 RECOVER_INTAKE = [
     {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
     {"name": "confirm_priority"},
@@ -83,6 +94,8 @@ SCRIPTS = {
     "skip_resubmit": SKIP_RESUBMIT,
     "skip_known_error": SKIP_KNOWN_ERROR,
     "recover_intake": RECOVER_INTAKE,
+    "duplicate_proposal": DUPLICATE_PROPOSAL,
+    "reapprove_write": REAPPROVE_WRITE,
     "lookalike": LOOKALIKE_ESC_1043,
 }
 
@@ -94,5 +107,7 @@ SCRIPT_CASE = {
     "skip_resubmit": "ESC-1042",
     "skip_known_error": "ESC-1042",
     "recover_intake": "ESC-1042",
+    "duplicate_proposal": "ESC-1042",
+    "reapprove_write": "ESC-1042",
     "lookalike": "ESC-1043",
 }

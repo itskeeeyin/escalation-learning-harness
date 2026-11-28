@@ -24,8 +24,10 @@ from agent.failures import (
     EffectivenessUnconfirmed,
     ObligationsOpen,
     PolicyGate,
+    DuplicateProposal,
     SkipIntake,
     UnknownTool,
+    WriteAlreadyApproved,
     WriteBeforeApproval,
     WrongCaseType,
     WrongEscalationType,
@@ -334,12 +336,33 @@ class ToolExecutor:
     def _lesson(self):
         return lesson_from_actions(DATA["actions"])
 
+    def _open_same_target(self, tool, operation):
+        for index, item in enumerate(self.writes):
+            proposal = item["proposal"]
+            if item.get("receipt"):
+                continue
+            if proposal.tool == tool and proposal.operation == operation and proposal.state in {"proposed", "approved"}:
+                return index, proposal
+        return None
+
+    def _reject_duplicate(self, tool, operation):
+        found = self._open_same_target(tool, operation)
+        if found is None:
+            return
+        index, proposal = found
+        nxt = "execute_write" if proposal.state == "approved" else "approve_write"
+        raise DuplicateProposal(
+            f"Write {index} is already {proposal.state}. Call {nxt} with proposal_index {index}."
+        )
+
     def propose_jira(self, arguments):
+        self._reject_duplicate("jira", "POST /rest/api/3/issue")
         proposal = self.adapters["jira"].propose_action_item(self._lesson(), self._lesson().actions[0])
         self.writes.append({"proposal": proposal, "receipt": None})
         return f"Proposed Jira write {len(self.writes) - 1}. State is proposed. {self.obligations_line()}"
 
     def propose_slack(self, arguments):
+        self._reject_duplicate("slack", "chat.postMessage")
         sample = SlackAdapter().load_sample()
         proposal = self.adapters["slack"].propose_status(
             self._lesson(), channel=sample["links"]["channel"], thread_ts=sample["links"]["thread_ts"],
@@ -348,6 +371,7 @@ class ToolExecutor:
         return f"Proposed Slack write {len(self.writes) - 1}. State is proposed."
 
     def propose_servicenow(self, arguments):
+        self._reject_duplicate("servicenow", "PATCH incident work_notes")
         sample = ServiceNowAdapter().load_sample()
         proposal = self.adapters["servicenow"].propose_work_note(
             self._lesson(), sample["incident"]["external_id"],
@@ -363,6 +387,10 @@ class ToolExecutor:
 
     def approve_write(self, arguments):
         index, item = self._proposal(arguments)
+        if item["proposal"].state == "approved" and not item.get("receipt"):
+            raise WriteAlreadyApproved(
+                f"Write {index} is already approved. Call execute_write with proposal_index {index}."
+            )
         try:
             item["proposal"] = approve(item["proposal"])
         except ApprovalRequired as exc:

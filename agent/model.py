@@ -212,6 +212,16 @@ def confidence_threshold():
     return _env_float("CRUSOE_CONFIDENCE_THRESHOLD", DEFAULT_CONFIDENCE_THRESHOLD)
 
 
+DEFAULT_STALL_TURNS = 3
+
+
+def stall_turn_limit():
+    raw = os.environ.get("CRUSOE_STALL_TURNS")
+    if raw is None or raw.strip() == "":
+        return DEFAULT_STALL_TURNS
+    return max(2, int(raw))
+
+
 def confidence_missing_limit():
     raw = os.environ.get("CRUSOE_CONFIDENCE_MISSING_STREAK")
     if raw is None or raw.strip() == "":
@@ -549,6 +559,22 @@ class RoutedModel:
         if getattr(large, "name", "") == "scripted":
             self.large_model_id = "scripted-large"
         self.confidence_missing_streak = 0
+        self._last_small_tool = None
+        self._same_tool_run = 0
+        self._last_gate = None
+        self._gate_run = 0
+
+    def note_outcome(self, failure_class):
+        """Record a recoverable gate, or clear it when a tool succeeds."""
+        if failure_class:
+            if failure_class == self._last_gate:
+                self._gate_run += 1
+            else:
+                self._last_gate = failure_class
+                self._gate_run = 1
+        else:
+            self._last_gate = None
+            self._gate_run = 0
 
     @property
     def index(self):
@@ -568,15 +594,27 @@ class RoutedModel:
         prices = price_table()
         started = time.perf_counter()
         reason = None
+        stall_gate = None
+        if self._gate_run >= 2 and self._last_gate:
+            stall_gate = self._last_gate
+            self._gate_run = 0
+            self._last_gate = None
         require_confidence = getattr(self.small, "name", "") == "foundry"
-        try:
-            small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
-        except EmptyCompletion:
+        if stall_gate:
             small_turn = ModelTurn(
                 tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
                 cost_usd=0.0, latency_s=0.0,
             )
-            reason = "EmptyCompletion"
+            reason = "stall"
+        else:
+            try:
+                small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
+            except EmptyCompletion:
+                small_turn = ModelTurn(
+                    tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
+                    cost_usd=0.0, latency_s=0.0,
+                )
+                reason = "EmptyCompletion"
         confidence_missing = False
         if reason is None:
             reason, confidence_missing = _small_problem(
@@ -609,7 +647,9 @@ class RoutedModel:
                 confidence_missing = False
         routing_decision = "stay"
         form = getattr(small_turn, "confidence_form", None)
-        if reason:
+        if stall_gate:
+            routing_decision = "escalate:stall:" + stall_gate
+        elif reason:
             self.confidence_missing_streak = 0
             routing_decision = "escalate:" + reason
         elif confidence_missing:
@@ -627,6 +667,20 @@ class RoutedModel:
                 routing_decision = "retry:confidence"
             elif form:
                 routing_decision = "normalize:" + form
+        tool_name = small_turn.tool_calls[0].name if small_turn.tool_calls else None
+        if reason is None and tool_name:
+            run = self._same_tool_run + 1 if tool_name == self._last_small_tool else 1
+            if run >= stall_turn_limit():
+                reason = "stall"
+                routing_decision = "escalate:stall:" + tool_name
+                self._last_small_tool = None
+                self._same_tool_run = 0
+            else:
+                self._last_small_tool = tool_name
+                self._same_tool_run = run
+        elif reason:
+            self._last_small_tool = None
+            self._same_tool_run = 0
         small_row = _usage_row(self.small_model_id, small_turn, "small", prices)
         if reason is None:
             chosen = small_turn
