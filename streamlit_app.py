@@ -1,5 +1,6 @@
 """Streamlit replay of ESC-1042 and recorded traces. No network and no Foundry client."""
 
+import html
 import json
 from pathlib import Path
 
@@ -189,6 +190,20 @@ def trace_summary(trace):
     }
 
 
+def stop_reason_text(summary):
+    """Readable stop line. A finished run with no failure class is not a blank."""
+    stop = str(summary.get("stop_reason") or "").strip()
+    if stop:
+        return stop
+    if summary.get("completed"):
+        return "none (run completed)"
+    return "—"
+
+
+def run_label(name):
+    return PRIMARY_LABEL if name == PRIMARY_LIVE else name
+
+
 def _tool_name(step, decision):
     if step.get("kind") == "tool":
         return step.get("name") or decision.get("tool") or ""
@@ -284,7 +299,7 @@ def _render_trace():
     )
     options = [("scripted", "Scripted replay")]
     for name in live_trace_names():
-        label = PRIMARY_LABEL if name == PRIMARY_LIVE else name
+        label = run_label(name)
         options.append((name, label))
     labels = [label for _, label in options]
     picked = st.selectbox("Run", labels, index=0)
@@ -307,7 +322,7 @@ def _render_trace():
     cols[3].metric("Latency", "—" if latency is None else f"{float(latency):.2f}s")
     st.markdown(
         f'<div class="esc-card esc-orange"><h3>Stop reason</h3>'
-        f'<p>{summary["stop_reason"] or "—"}</p></div>',
+        f'<p>{html.escape(stop_reason_text(summary))}</p></div>',
         unsafe_allow_html=True,
     )
     st.dataframe(rows, hide_index=True, width="stretch")

@@ -1,6 +1,6 @@
 # Escalation Learning Harness
 
-[Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site) in your browser. No account or installation required.
+[Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site) in your browser. No account or installation required. The same case is also on the [Streamlit demo](https://escalation-learning-harness-ipqc6wimjb3kqghlzlgduj.streamlit.app).
 
 A runnable demo that follows a critical customer escalation from the first report to customer recovery, then turns the evidence into corrective and preventive actions. The learning record closes after team owners verify their actions and an executive sponsor reviews the residual risk.
 
@@ -101,7 +101,7 @@ streamlit run streamlit_app.py
 
 `requirements.txt` installs Streamlit only. The app reads the case harness and the JSON files already in the repository. It does not call Foundry or any other network service.
 
-The Streamlit Community Cloud entrypoint is `streamlit_app.py` on `main`. Community Cloud redeploys that file when `main` changes.
+The Streamlit Community Cloud entrypoint is `streamlit_app.py` on `main`. Community Cloud redeploys that file when `main` changes. The hosted page is the [Streamlit demo](https://escalation-learning-harness-ipqc6wimjb3kqghlzlgduj.streamlit.app).
 
 ## Prior work and license
 
