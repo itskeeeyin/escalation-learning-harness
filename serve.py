@@ -60,7 +60,7 @@ class Handler(SimpleHTTPRequestHandler):
             trace["outcome"]["trajectory_failures"] = failures
             trace["outcome"]["trajectory_score"] = "passed" if not failures else "failed"
             self._json(trace)
-        elif self.path.split("?", 1)[0] in {"/", "/style.css", "/app.js", "/integrations.html", "/agent-trace.html"}:
+        elif self.path.split("?", 1)[0] in {"/", "/style.css", "/app.js", "/integrations.html", "/agent-trace.html", "/audit.html"}:
             super().do_GET()
         else:
             self.send_error(404)

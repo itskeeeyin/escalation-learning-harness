@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Audit log</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top"><div class="shell bar"><div class="brand"><span class="mark" aria-hidden="true">↻</span> Fieldwork <small> / AUDIT LOG</small></div><span class="practice"><i></i> RECORDED RUNS</span></div></header>
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">CUSTOMER OPERATIONS &nbsp; / &nbsp; AUDIT LOG</div>
+      <h1>What each recorded step did</h1>
+      <p>This page reads an audit log built with the same renderer as <code>python3 -m agent.audit</code>. The case is synthetic. A Foundry run on this page is a real Crusoe Foundry recording. Nothing here calls a model, and there is no place to enter a key.</p>
+    </section>
+    <div class="controls">
+      <label class="label" for="run">Run</label>
+      <select id="run"></select>
+      <label class="label"><input id="errors" type="checkbox"> Errors only</label>
+      <button type="button" id="csv">Download CSV</button>
+      <button type="button" id="jsonl">Download JSONL</button>
+    </div>
+    <div id="app"><p>Loading the audit log…</p></div>
+    <footer><span>Credential-shaped text was redacted when this folder was built. The trace files are not changed by this page.</span><div><a href="/">Practice case</a> · <a href="/agent-trace.html">Recorded agent trace</a></div></footer>
+  </main>
+  <script>
+    const app = document.querySelector("#app");
+    const runSelect = document.querySelector("#run");
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    let catalog = null;
+    let selected = "12";
+
+    function fail(name, message) {
+      app.innerHTML = `<p class="warning">${escapeHtml(name)}: ${escapeHtml(message)}</p>`;
+    }
+
+    function rowsFor(id) {
+      const entry = catalog && catalog.runs && catalog.runs[id];
+      if (!entry) return null;
+      return entry;
+    }
+
+    function visibleRows(entry) {
+      const rows = entry.rows || [];
+      if (!document.querySelector("#errors").checked) return rows;
+      return rows.filter(row => row.status && row.status !== "ok");
+    }
+
+    function render() {
+      const entry = rowsFor(selected);
+      if (!entry) {
+        fail("TraceFileMissing", "That run is not in the audit catalog.");
+        return;
+      }
+      if (entry.error) {
+        fail(entry.error.failure_class || "TraceMalformed", entry.error.message || "The trace could not be read.");
+        return;
+      }
+      const summary = entry.summary || {};
+      const counts = summary.error_counts || {};
+      const obligations = summary.open_obligations || [];
+      const rows = visibleRows(entry);
+      const head = ["timestamp", "turn", "step", "actor", "call", "status", "failure_class", "message", "next_step", "routing_decision", "cost_usd", "duration_s"];
+      app.innerHTML = `<div class="metrics">
+          <div class="metric"><span class="label">COMPLETED</span><strong>${escapeHtml(summary.completed)}</strong></div>
+          <div class="metric"><span class="label">FAILURE</span><strong>${escapeHtml(summary.failure_class || "none")}</strong></div>
+          <div class="metric"><span class="label">ROWS</span><strong>${rows.length}</strong></div>
+        </div>
+        <p class="note">Errors: ${escapeHtml(Object.entries(counts).map(([name, count]) => `${name} ${count}`).join(", ") || "none")}. Open obligations: ${escapeHtml(obligations.join("; ") || "none")}.</p>
+        <div style="overflow-x:auto"><table class="clean"><thead><tr>${head.map(name => `<th>${escapeHtml(name)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(row => `<tr>${head.map(name => `<td>${escapeHtml(row[name])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+
+    function download(filename, text, type) {
+      const blob = new Blob([text], {type});
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    }
+
+    document.querySelector("#errors").addEventListener("change", render);
+    document.querySelector("#csv").addEventListener("click", () => {
+      const entry = rowsFor(selected);
+      if (!entry || !entry.rows) return;
+      const rows = visibleRows(entry);
+      const head = rows[0] ? Object.keys(rows[0]) : ["timestamp"];
+      const lines = [head.join(",")].concat(rows.map(row => head.map(name => csvCell(row[name])).join(",")));
+      download(`audit-run-${selected}.csv`, lines.join("\n") + "\n", "text/csv");
+    });
+    document.querySelector("#jsonl").addEventListener("click", () => {
+      const entry = rowsFor(selected);
+      if (!entry || !entry.rows) return;
+      const lines = visibleRows(entry).map(row => JSON.stringify(row));
+      if (entry.summary) lines.push(JSON.stringify({summary: entry.summary}));
+      download(`audit-run-${selected}.jsonl`, lines.join("\n") + "\n", "application/jsonl");
+    });
+    runSelect.addEventListener("change", () => {
+      selected = runSelect.value;
+      render();
+    });
+
+    fetch("./audit-catalog.json").then(response => {
+      if (!response.ok) throw Object.assign(new Error("audit-catalog.json is not in this folder."), {failure: "TraceFileMissing"});
+      return response.json();
+    }).then(payload => {
+      if (!payload || !payload.runs || typeof payload.runs !== "object") {
+        throw Object.assign(new Error("audit-catalog.json needs a runs object."), {failure: "TraceMalformed"});
+      }
+      catalog = payload;
+      Object.keys(payload.runs).forEach(id => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = id === "scripted" ? "Scripted replay" : (id === "12" ? "Run 12 · Recorded run on Crusoe Foundry" : `Run ${id}`);
+        runSelect.appendChild(option);
+      });
+      if (payload.runs["12"]) selected = "12";
+      else selected = runSelect.options[0] ? runSelect.options[0].value : "";
+      runSelect.value = selected;
+      render();
+    }).catch(error => fail(error.failure || "TraceFileMissing", error.message || "The audit log did not load."));
+  </script>
+</body>
+</html>

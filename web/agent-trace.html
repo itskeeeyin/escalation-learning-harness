@@ -12,19 +12,18 @@
     <section class="hero">
       <div class="eyebrow">CUSTOMER OPERATIONS &nbsp; / &nbsp; AGENT TRACE</div>
       <h1>A recorded practice run</h1>
-      <p>This page replays a trace that was recorded with the scripted model. Nothing here calls a model, and there is no place to send a prompt or a key.</p>
+        <p>The scripted replay is produced without calling a model. The other choices are real Crusoe Foundry runs of the synthetic ESC-1042 case. The current recording is agent-trace-live.json. Nothing on this page sends a prompt or a key.</p>
     </section>
     <div class="controls">
       <label class="label" for="run">Run</label>
-      <select id="run">
-        <option value="scripted">Scripted replay</option>
-      </select>
+      <select id="run"></select>
       <button type="button" id="step" class="primary">Step</button>
       <button type="button" id="play">Play</button>
       <button type="button" id="restart">Restart</button>
     </div>
     <div id="app"><p>Loading the recorded trace…</p></div>
-    <footer><span>Fictional sample. The scripted recording costs $0. A Foundry recording, when this page has one, is a single recorded run and shows its own total. The interactive case walk is a different page.</span><div><a href="/">Practice case</a> · <a href="/integrations.html">Sample tool replay</a></div></footer>
+    <div id="runs"></div>
+    <footer><span>The case is synthetic. A Crusoe Foundry choice is a real recorded run, not a simulated one. The scripted replay costs $0. The interactive case walk is a different page.</span><div><a href="/">Practice case</a> · <a href="/integrations.html">Sample tool replay</a> · <a href="/audit.html">Audit log</a></div></footer>
   </main>
   <script>
     const app = document.querySelector("#app");
@@ -77,8 +76,8 @@
       const steps = trace.steps.slice(0, shown);
       const score = outcome.trajectory_score || (outcome.completed ? "completed" : outcome.failure_class || "in progress");
       const liveNote = trace.live
-        ? " Single recorded run on fictional data. Recorded run on Crusoe Foundry."
-        : " Scripted replay. Cost on this recording is $0.";
+        ? " Real Crusoe Foundry run of the synthetic ESC-1042 case. Recorded run on Crusoe Foundry."
+        : " Scripted replay of the synthetic case. Cost on this recording is $0.";
       app.innerHTML = `<div class="metrics">
           <div class="metric"><span class="label">CASE</span><strong>${escape(trace.case_id)}</strong></div>
           <div class="metric"><span class="label">BACKEND</span><strong>${escape(trace.backend)}</strong></div>
@@ -121,30 +120,74 @@
     });
 
     const runSelect = document.querySelector("#run");
+    runSelect.addEventListener("change", () => showRun(runSelect.value));
+
+    function fail(name, message) {
+      app.innerHTML = `<p class="warning">${escape(name)}: ${escape(message)}</p>`;
+    }
+
+    function addOption(run) {
+      const option = document.createElement("option");
+      option.value = run.id;
+      option.dataset.file = run.file || "";
+      const summary = run.summary || {};
+      const stop = summary.failure_class || (summary.completed ? "completed" : "in progress");
+      option.textContent = run.live
+        ? `${run.label} · ${stop} · ${money(summary.cost_usd)} · ${summary.turns || 0} turns · small ${summary.small || 0} / large ${summary.large || 0}`
+        : run.label;
+      runSelect.appendChild(option);
+    }
+
+    function showCatalog(catalog) {
+      const runs = document.querySelector("#runs");
+      const live = (catalog.runs || []).filter(run => run.live);
+      runs.innerHTML = `<section class="panel"><h2>Live runs</h2><p>These files are real Crusoe Foundry recordings. ESC-1042, the case they ran, is synthetic. Run 12 is the current file.</p><ol class="clean">${live.map(run => {
+        const summary = run.summary || {};
+        const stop = summary.failure_class || (summary.completed ? "completed" : "in progress");
+        return `<li><strong>${escape(run.label)}</strong> · ${escape(stop)} · ${escape(money(summary.cost_usd))} · ${escape(summary.turns || 0)} turns · small ${escape(summary.small || 0)} / large ${escape(summary.large || 0)}</li>`;
+      }).join("")}</ol></section>`;
+    }
+
+    fetch("./live-runs.json").then(response => {
+      if (!response.ok) throw Object.assign(new Error("live-runs.json is not in this folder."), {failure: "TraceFileMissing"});
+      return response.json();
+    }).then(catalog => {
+      if (!catalog || !Array.isArray(catalog.runs)) {
+        throw Object.assign(new Error("live-runs.json needs a runs list."), {failure: "TraceMalformed"});
+      }
+      showCatalog(catalog);
+      catalog.runs.forEach(addOption);
+      const current = catalog.runs.find(run => run.current) || catalog.runs[0];
+      if (current) {
+        runSelect.value = current.id;
+        return showRun(current.id);
+      }
+    }).catch(error => {
+      fail(error.failure || "TraceFileMissing", error.message || "The run list did not load.");
+    });
+
     function showRun(name) {
       if (timer) clearInterval(timer);
       timer = null;
-      trace = traces[name];
-      shown = 0;
-      render();
+      const selected = [...runSelect.options].find(option => option.value === name);
+      const file = selected && selected.dataset.file;
+      if (!file) {
+        fail("TraceFileMissing", "That run has no trace file.");
+        return;
+      }
+      fetch(file).then(response => {
+        if (!response.ok) throw Object.assign(new Error(`${file} is not in this folder.`), {failure: "TraceFileMissing"});
+        return response.json();
+      }).then(payload => {
+        if (!payload || !Array.isArray(payload.steps)) {
+          throw Object.assign(new Error(`${file} needs a steps list.`), {failure: "TraceMalformed"});
+        }
+        traces[name] = payload;
+        trace = payload;
+        shown = 0;
+        render();
+      }).catch(error => fail(error.failure || "TraceMalformed", error.message || "The trace could not be read."));
     }
-    runSelect.addEventListener("change", () => showRun(runSelect.value));
-
-    fetch("./agent-trace.json").then(response => response.json()).then(payload => {
-      traces.scripted = payload;
-      trace = payload;
-      render();
-      return fetch("./agent-trace-live.json").then(response => response.ok ? response.json() : null).catch(() => null);
-    }).then(live => {
-      if (!live) return;
-      traces.live = live;
-      const option = document.createElement("option");
-      option.value = "live";
-      option.textContent = "Recorded run on Crusoe Foundry";
-      runSelect.appendChild(option);
-    }).catch(() => {
-      app.innerHTML = "<p>The recorded trace did not load. Open this page from the local server or the built demo.</p>";
-    });
   </script>
 </body>
 </html>

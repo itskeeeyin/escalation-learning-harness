@@ -54,7 +54,7 @@ The routed command writes a trace with `backend` `foundry`, `live` true, `record
 
 `CRUSOE_SMALL_MODEL` defaults to `nvidia/Nemotron-3.5-Lightning-30B-A3B`. `CRUSOE_LARGE_MODEL` defaults to `zai-org/GLM-5.3`. `CRUSOE_BASE_URL` defaults to `https://api.inference.crusoecloud.com/v1`. The client POSTs to `/chat/completions`. Missing key is `FoundryKeyMissing`. HTTP 401 or 403 is `FoundryAuthFailed`. HTTP 429 is `FoundryRateLimited`. HTTP 5xx is `FoundryServerBusy`. Other HTTP errors are `FoundryRequestRejected`. An empty body is `EmptyCompletion`. Retries on 429 and 5xx are recorded as `ModelRetry` and use delays of 0.5s, 1s, and 2s. `CI=true` refuses both `--model foundry` and `--model routed` before a client is constructed.
 
-A file at `traces/live/esc-1042-foundry.json` is optional. `build_demo.py` copies it to `dist/agent-trace-live.json` when it is present. The trace page then offers **Recorded run on Crusoe Foundry** beside the scripted replay and labels it as one recorded run on fictional data. Without that file the page still loads the scripted trace.
+A file at `traces/live/esc-1042-foundry.json` is optional. `build_demo.py` copies it to `dist/agent-trace-live.json` when it is present. The trace page then offers runs 1–12. Run 12 is **Recorded run on Crusoe Foundry**, the current live file. Those files are real Foundry runs. The case they replay is synthetic. Without that file the page still loads the scripted trace.
 
 Three fictional ESC-1042 recordings are in the tree, all dated 2026-11-28. None is a finished case.
 
