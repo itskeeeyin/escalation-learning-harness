@@ -22,8 +22,11 @@ from agent.loop import AgentLoop, run_scripted
 from agent.model import (
     DEFAULT_LARGE_MODEL,
     DEFAULT_SMALL_MODEL,
+    ModelTurn,
+    OpenAICompatModel,
     RoutedModel,
     ScriptedModel,
+    ToolCall,
     build_chat_payload,
     classify_http,
     parse_completion,
@@ -242,6 +245,114 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIn("esc-1042-foundry.json", demo)
         self.assertIn("agent-trace-live.json", demo)
         self.assertNotIn("OpenAICompatModel(", demo)
+
+    def test_foundry_post_lives_on_the_client(self):
+        self.assertEqual(OpenAICompatModel._urllib_post.__qualname__, "OpenAICompatModel._urllib_post")
+        self.assertFalse(hasattr(RoutedModel, "_urllib_post"))
+
+    def test_three_turn_history_uses_openai_tool_messages(self):
+        calls = [
+            {"name": "read_case_evidence"},
+            {"name": "read_sample_records", "arguments": {"tool": "pagerduty"}},
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                ScriptedModel(calls), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "wire.json",
+            )
+            loop.run(stop_after=3)
+        self.assertEqual(len(loop.messages), 7)
+        self.assertEqual(loop.messages[0]["role"], "system")
+        expected = [
+            ("read_case_evidence", {}),
+            ("read_sample_records", {"tool": "pagerduty"}),
+            ("classify_priority", {"impact": 2, "urgency": 1}),
+        ]
+        for index, (name, arguments) in enumerate(expected, start=1):
+            assistant = loop.messages[index * 2 - 1]
+            tool = loop.messages[index * 2]
+            self.assertEqual(assistant, {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": f"scripted-{index}",
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "arguments": json.dumps(arguments, sort_keys=True),
+                    },
+                }],
+            })
+            self.assertEqual(tool["role"], "tool")
+            self.assertEqual(tool["tool_call_id"], f"scripted-{index}")
+            self.assertEqual(set(tool), {"role", "tool_call_id", "content"})
+            self.assertTrue(tool["content"])
+
+    def test_live_model_without_confidence_escalates(self):
+        class LiveStub:
+            name = "foundry"
+            model_id = "stub-small"
+
+            def complete(self, messages, tools, *, on_retry=None):
+                return ModelTurn(
+                    tool_calls=[ToolCall(
+                        "read_case_evidence",
+                        {"reason": "Read the visible evidence first.", "confidence": None},
+                        "live-1",
+                    )],
+                    text="", prompt_tokens=100, completion_tokens=10, cost_usd=0.0, latency_s=0.0,
+                )
+
+        large = ScriptedModel([{
+            "name": "read_case_evidence",
+            "reason": "The small model omitted confidence.",
+            "relied_on": "case evidence",
+            "confidence": 0.8,
+        }])
+        model = RoutedModel(LiveStub(), large, backend="routed")
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = AgentLoop(
+                model, case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "confidence.json",
+            ).run(stop_after=1)
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "missing_confidence")
+        self.assertEqual(routing["answered_by"], "large")
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertEqual(tool["name"], "read_case_evidence")
+        self.assertNotIn("reason", tool["arguments"])
+        self.assertEqual(tool["decision"]["reason"], "The small model omitted confidence.")
+        from agent.model import absorb_decision_args
+        stripped = absorb_decision_args(ModelTurn(
+            tool_calls=[ToolCall("read_case_evidence", {"reason": "Read the visible evidence first.", "confidence": "0.2"}, "live-1")],
+            text="", prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+        ))
+        self.assertEqual(stripped.tool_calls[0].arguments, {})
+        self.assertEqual(stripped.decision["reason"], "Read the visible evidence first.")
+        self.assertEqual(stripped.confidence, 0.2)
+
+    def test_scripted_small_model_may_omit_confidence(self):
+        trace, model = _one_step(
+            [{"name": "read_case_evidence"}],
+            [{"name": "close_case", "reason": "unused", "relied_on": "none"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertIsNone(routing["escalation_reason"])
+        self.assertEqual(model.large.index, 0)
+
+    def test_same_gate_three_times_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted(
+                "repeat-gate",
+                calls=[{"name": "confirm_recovery"}] * 3,
+                checkpoint_path=Path(tmp) / "gate.json",
+            )
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        gates = [step for step in trace["steps"] if step.get("failure_class") == "PolicyGate"]
+        self.assertEqual(len(gates), 3)
+        self.assertIn("load_recovery_evidence", gates[0]["result"])
+        self.assertIn("approve_draft", gates[0]["result"])
 
 
 if __name__ == "__main__":

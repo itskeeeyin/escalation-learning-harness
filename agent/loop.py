@@ -18,6 +18,7 @@ from agent.failures import (
     CostBudgetExceeded,
     ModelNoToolCall,
     PolicyGate,
+    RepeatedGateLoop,
     StepBudgetExceeded,
     UnknownTool,
 )
@@ -30,9 +31,35 @@ SYSTEM = (
     "You are running a fictional escalation practice case. "
     "Choose the next tool. Sample records are labeled sample true. "
     "Do not invent customers, and do not send writes before they are approved. "
-    "With the tool call, include lines 'reason:', 'alternatives:' (comma-separated tools you ruled out), "
-    "'relied_on:' (the gate or evidence), and 'confidence:' as a number from 0 to 1."
+    "Every tool call needs a one-line reason and a confidence from 0 to 1. "
+    "Put them in the message as 'reason: ...' and 'confidence: 0.8', "
+    "or pass optional tool arguments named reason and confidence. "
+    "Those two arguments are removed before the tool runs. "
+    "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence)."
 )
+
+
+def assistant_wire(turn):
+    """OpenAI chat tool-call message. Arguments are a JSON string."""
+    return {
+        "role": "assistant",
+        "content": turn.text or "",
+        "tool_calls": [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {
+                    "name": call.name,
+                    "arguments": json.dumps(call.arguments, sort_keys=True),
+                },
+            }
+            for call in turn.tool_calls
+        ],
+    }
+
+
+def tool_wire(call, content):
+    return {"role": "tool", "tool_call_id": call.id, "content": content}
 
 
 def problem_state(executor):
@@ -225,11 +252,7 @@ class AgentLoop:
                 self.messages.append({"role": "assistant", "content": turn.text})
                 return self.finish(completed=False, failure=failure)
 
-            self.messages.append({
-                "role": "assistant",
-                "content": turn.text,
-                "tool_calls": [call.as_dict() for call in turn.tool_calls],
-            })
+            self.messages.append(assistant_wire(turn))
             for call in turn.tool_calls:
                 try:
                     result = self.registry.call(self.executor, call.name, call.arguments)
@@ -240,8 +263,21 @@ class AgentLoop:
                         failure_class=exc.failure_class,
                         decision=_tool_decision(turn.decision, call.name),
                     )
-                    self.messages.append({"role": "tool", "name": call.name, "content": str(exc)})
+                    self.messages.append(tool_wire(call, str(exc)))
                     if isinstance(exc, (PolicyGate, UnknownTool)):
+                        repeats = sum(
+                            1 for step in self.trace["steps"]
+                            if step.get("name") == call.name and step.get("failure_class") == exc.failure_class
+                        )
+                        if repeats >= 3:
+                            failure = RepeatedGateLoop(
+                                f"{call.name} hit {exc.failure_class} 3 times. {exc}"
+                            )
+                            add_step(
+                                self.trace, kind="gate", name=call.name, arguments=call.arguments,
+                                result=str(failure), failure_class=failure.failure_class,
+                            )
+                            return self.finish(completed=False, failure=failure)
                         continue
                     return self.finish(completed=False, failure=exc)
                 network = False if call.name == "execute_write" else None
@@ -250,7 +286,7 @@ class AgentLoop:
                     result=result, network=network,
                     decision=_tool_decision(turn.decision, call.name),
                 )
-                self.messages.append({"role": "tool", "name": call.name, "content": result})
+                self.messages.append(tool_wire(call, result))
                 if call.name == "complete_run":
                     return self.finish(completed=True)
             self.checkpoint()

@@ -327,7 +327,7 @@ class OpenAICompatModel:
         raw = request_completion(post, payload, sleep=self._sleep, on_retry=on_retry)
         parsed = parse_completion(raw)
         tool = parsed["tool_calls"][0].name if parsed["tool_calls"] else None
-        return ModelTurn(
+        turn = ModelTurn(
             tool_calls=parsed["tool_calls"],
             text=parsed["text"],
             prompt_tokens=parsed["prompt_tokens"],
@@ -337,6 +337,29 @@ class OpenAICompatModel:
             decision=decision_from_text(parsed["text"], tool),
             confidence=parse_confidence(parsed["text"]),
         )
+        return absorb_decision_args(turn)
+
+    def _urllib_post(self, payload):
+        data = json.dumps(payload).encode()
+        request = urllib.request.Request(
+            self.base_url + "/chat/completions",
+            data=data,
+            method="POST",
+        )
+        request.add_header("Content-Type", "application/json")
+        request.add_header("Accept", "application/json")
+        request.add_header("Authorization", "Bearer " + self._key)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.status, json.loads(response.read().decode())
+        except urllib.error.HTTPError as error:
+            detail = _scrub(error.read().decode(errors="replace"), self._key)
+            kind, exc_type = classify_http(error.code)
+            if kind == "retry":
+                return error.code, {"error": detail}
+            raise exc_type(http_failure_message(error.code)) from error
+        except urllib.error.URLError as error:
+            raise FoundryServerBusy("The model endpoint could not be reached.") from error
 
 
 def _usage_row(model_id, turn, tier, prices):
@@ -357,7 +380,40 @@ def _schema_for(tools, name):
     return None
 
 
-def _small_problem(turn, tools):
+def _as_confidence(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        match = re.fullmatch(r"\s*(0(?:\.\d+)?|1(?:\.0+)?)\s*", value)
+        if match:
+            return float(match.group(1))
+    return None
+
+
+def absorb_decision_args(turn):
+    """Take optional reason and confidence off tool arguments before a tool runs."""
+    for call in turn.tool_calls:
+        arguments = dict(call.arguments or {})
+        reason = arguments.pop("reason", None)
+        raw_confidence = arguments.pop("confidence", None)
+        call.arguments = arguments
+        decision = turn.decision or decision_from_text(turn.text, call.name)
+        decision = dict(decision)
+        decision["tool"] = call.name
+        if isinstance(reason, str) and reason.strip():
+            if not decision.get("reason") or decision["reason"].startswith("The model named the tool"):
+                decision["reason"] = reason.strip()
+        turn.decision = decision
+        if turn.confidence is None:
+            turn.confidence = _as_confidence(raw_confidence)
+        if turn.confidence is None:
+            turn.confidence = parse_confidence(turn.text)
+    return turn
+
+
+def _small_problem(turn, tools, *, require_confidence):
     """Return an escalation reason, or None when the small reply can be used."""
     if not turn.tool_calls and not (turn.text or "").strip():
         return "EmptyCompletion"
@@ -370,8 +426,9 @@ def _small_problem(turn, tools):
             return "UnknownTool"
         if not arguments_valid(schema, call.arguments):
             return "schema_validation"
-    confidence = turn.confidence
-    if confidence is not None and confidence < confidence_threshold():
+    if require_confidence and turn.confidence is None:
+        return "missing_confidence"
+    if turn.confidence is not None and turn.confidence < confidence_threshold():
         return "low_confidence"
     return None
 
@@ -413,8 +470,9 @@ class RoutedModel:
         prices = price_table()
         started = time.perf_counter()
         reason = None
+        require_confidence = getattr(self.small, "name", "") == "foundry"
         try:
-            small_turn = self._complete_one(self.small, messages, tools, on_retry)
+            small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
         except EmptyCompletion:
             small_turn = ModelTurn(
                 tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
@@ -422,7 +480,7 @@ class RoutedModel:
             )
             reason = "EmptyCompletion"
         if reason is None:
-            reason = _small_problem(small_turn, tools)
+            reason = _small_problem(small_turn, tools, require_confidence=require_confidence)
         small_row = _usage_row(self.small_model_id, small_turn, "small", prices)
         if reason is None:
             chosen = small_turn
@@ -430,7 +488,7 @@ class RoutedModel:
             tier = "small"
             model_id = self.small_model_id
         else:
-            large_turn = self._complete_one(self.large, messages, tools, on_retry)
+            large_turn = absorb_decision_args(self._complete_one(self.large, messages, tools, on_retry))
             large_row = _usage_row(self.large_model_id, large_turn, "large", prices)
             chosen = large_turn
             tier = "large"
@@ -456,25 +514,3 @@ class RoutedModel:
             confidence=chosen.confidence,
             routing=routing,
         )
-
-    def _urllib_post(self, payload):
-        data = json.dumps(payload).encode()
-        request = urllib.request.Request(
-            self.base_url + "/chat/completions",
-            data=data,
-            method="POST",
-        )
-        request.add_header("Content-Type", "application/json")
-        request.add_header("Accept", "application/json")
-        request.add_header("Authorization", "Bearer " + self._key)
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return response.status, json.loads(response.read().decode())
-        except urllib.error.HTTPError as error:
-            detail = _scrub(error.read().decode(errors="replace"), self._key)
-            kind, exc_type = classify_http(error.code)
-            if kind == "retry":
-                return error.code, {"error": detail}
-            raise exc_type(http_failure_message(error.code)) from error
-        except urllib.error.URLError as error:
-            raise FoundryServerBusy("The model endpoint could not be reached.") from error

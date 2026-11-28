@@ -53,6 +53,29 @@ def _string(description, enum=None):
     return spec
 
 
+def _gate_guidance(command, message):
+    """Name the missing precondition and the tool that satisfies it."""
+    hints = (
+        ("Approve the customer draft first.", "The approved draft is missing. Call approve_draft before load_recovery_evidence."),
+        ("Recovery requires validation", "Recovery evidence or an approved draft is missing. Call approve_draft, then load_recovery_evidence, then confirm_recovery."),
+        ("Confirm customer recovery before running", "Customer recovery is not confirmed. Call confirm_recovery before run_learning."),
+        ("Run and review the learning agents first.", "The learning plan has not been run. Call run_learning before approve_plan."),
+        ("Approve the follow-up plan first.", "The follow-up plan is not approved. Call approve_plan before load_completion_evidence."),
+        ("Verification requires an assigned", "The change is not assigned or completion evidence is not loaded. Call approve_plan, then load_completion_evidence, then verify_change."),
+        ("Engineering proof is incomplete", "Engineering proof is incomplete. Call return_engineering_proof, then resubmit_engineering_proof, then verify_change for ENG."),
+        ("Executive sign-off requires", "Other teams are not verified. Call verify_change for each remaining action before EXEC."),
+        ("Every assigned action needs", "Not every assigned change is verified. Call verify_change for each remaining action before close_case."),
+        ("Triage review is complete.", "Triage is finished. Call approve_draft or load_recovery_evidence."),
+        ("Priority is already confirmed.", "Priority is already confirmed. Call approve_draft."),
+        ("Complete the current launch-picker", "The current lookalike step is unfinished. Call the next lookalike tool."),
+        ("Restart the practice case", "The case is no longer at intake. start_lookalike only applies to a fresh case."),
+    )
+    extra = next((hint for snippet, hint in hints if snippet in message), None)
+    if extra and extra not in message:
+        return f"{message} {extra}"
+    return message
+
+
 class ToolExecutor:
     def __init__(self, harness=None):
         self.harness = harness or Harness()
@@ -74,7 +97,7 @@ class ToolExecutor:
         try:
             self.harness.apply(command, self.harness.revision, action_id)
         except ReviewError as exc:
-            message = str(exc)
+            message = _gate_guidance(command, str(exc))
             if command == "verify" and "incomplete" in message:
                 raise EffectivenessUnconfirmed(message) from exc
             raise PolicyGate(message) from exc
@@ -138,7 +161,10 @@ class ToolExecutor:
     def read_practice_record(self, arguments):
         record_id = arguments["record_id"]
         if record_id not in DATA["evidence"]:
-            raise PolicyGate(f"Practice record {record_id} is not in the fictional evidence set.")
+            raise PolicyGate(
+                f"Practice record {record_id} is not in the fictional evidence set. "
+                "The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list."
+            )
         return json.dumps({"sample": True, "id": record_id, "record": DATA["evidence"][record_id]})
 
     def record_intake(self, arguments):
@@ -152,7 +178,9 @@ class ToolExecutor:
                 f"ESC-1042 is P2 on the practice matrix. Got {self.priority['priority']}."
             )
         if self.priority is None:
-            raise PolicyGate("Classify priority on the practice matrix before confirming it.")
+            raise PolicyGate(
+                "Priority is unclassified. Call classify_priority with impact and urgency before confirm_priority."
+            )
         return self.apply_command("confirm_priority")
 
     def approve_draft(self, arguments):
@@ -201,7 +229,8 @@ class ToolExecutor:
         actions = list(self.harness.actions.values())
         if not actions or any(row.get("state") != "Verified" for row in actions):
             raise CloseBeforeVerification(
-                "Close is blocked until every assigned change is verified effective."
+                "Close is blocked until every assigned change is verified effective. "
+                "Verified changes are missing. Call verify_change for each assigned action before close_case."
             )
         return self.apply_command("close")
 

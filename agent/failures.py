@@ -97,6 +97,10 @@ class PolicyGate(AgentFailure):
     """A workflow rule rejected the tool. The model can read it and choose another tool."""
 
 
+class RepeatedGateLoop(AgentFailure):
+    """The same tool hit the same gate three times."""
+
+
 # Stops the run. PolicyGate and UnknownTool are written on the trace and the loop continues.
 HARD_STOPS = (
     FoundryKeyMissing,
@@ -117,4 +121,5 @@ HARD_STOPS = (
     SkipIntake,
     WrongCaseType,
     WrongEscalationType,
+    RepeatedGateLoop,
 )

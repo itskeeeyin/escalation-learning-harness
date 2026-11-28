@@ -8,7 +8,7 @@ A runnable demo that follows a critical customer escalation from the first repor
 
 The demo replays a fictional assessment-template discard and a separate launch-picker lookalike. The evidence is synthetic, and a single browser session role-plays the people making decisions. The hosted replay keeps decisions in your browser tab and requires no account or API key.
 
-A second page replays a recorded agent trace; the agent isn't called in the visitor's browser; the interactive case walk is unchanged. Each tool step on that trace shows the decision that selected it. When a maintainer has committed `traces/live/esc-1042-foundry.json`, the same page can also select that one recorded Foundry run. The case walk does not change.
+A second page replays a recorded agent trace; the agent isn't called in the visitor's browser; the interactive case walk is unchanged. Each tool step on that trace shows the decision that selected it. When a maintainer has committed `traces/live/esc-1042-foundry.json`, the same page can also select that one recorded Foundry run. The committed file is one fictional ESC-1042 run on the small model only, cost $0.0044, stopped because the close gate held. The case walk does not change.
 
 This repository is a verified escalation workflow whose next tool can now be chosen by a model, with approval-gated writes, crash-safe resume, and CI that scores the steps on a scripted model.
 
