@@ -56,11 +56,13 @@ The routed command writes a trace with `backend` `foundry`, `live` true, `record
 
 A file at `traces/live/esc-1042-foundry.json` is optional. `build_demo.py` copies it to `dist/agent-trace-live.json` when it is present. The trace page then offers **Recorded run on Crusoe Foundry** beside the scripted replay and labels it as one recorded run on fictional data. Without that file the page still loads the scripted trace.
 
-Two fictional ESC-1042 recordings are in the tree, both dated 2026-11-28. Neither is a finished case.
+Three fictional ESC-1042 recordings are in the tree, all dated 2026-11-28. None is a finished case.
 
-`traces/live/esc-1042-foundry-run1.json` is the earlier run, kept for comparison. Only the small model answered (`nvidia/Nemotron-3.5-Lightning-30B-A3B`). The price-card cost is $0.0044. It stopped at `CloseBeforeVerification` because close was attempted before every assigned change was verified. The close gate held. That run is from before the tool-message and repeated-gate changes.
+`traces/live/esc-1042-foundry-run1.json` is the first run. Only the small model answered (`nvidia/Nemotron-3.5-Lightning-30B-A3B`). The price-card cost is $0.0044. It stopped at `CloseBeforeVerification` because close was attempted before every assigned change was verified. The close gate held. That run is from before the tool-message and repeated-gate changes.
 
-`traces/live/esc-1042-foundry.json` is the later run, and it is the file `build_demo.py` copies onto the trace page. Two model turns. The first stayed on the small model. The second escalated with `missing_confidence` and the large model (`zai-org/GLM-5.3`) answered. Combined price-card cost is $0.0034. That reply issued four parallel `read_practice_record` calls with case evidence ids (`E1`, `KB2-F1`, `KB2-F2`, `KB2-F3`) instead of practice-record ids. The guard then in the code counted three of those calls and stopped as `RepeatedGateLoop` before the model was shown the gate text. The file is that recording and is unchanged. The guard now counts a turn once and returns every result in the batch first. `read_practice_record` lists the valid practice-record ids in its schema, and `read_case_evidence` returns that same list beside the case evidence ids.
+`traces/live/esc-1042-foundry-run2.json` is the second run. Two model turns. The first stayed on the small model. The second escalated with `missing_confidence` and the large model (`zai-org/GLM-5.3`) answered. Combined price-card cost is $0.0034. That reply issued four parallel `read_practice_record` calls with case evidence ids (`E1`, `KB2-F1`, `KB2-F2`, `KB2-F3`). The guard then in the code counted three of those calls and stopped as `RepeatedGateLoop` before the model was shown the gate text.
+
+`traces/live/esc-1042-foundry.json` is the third run, and it is the file `build_demo.py` copies onto the trace page. Twenty-five model turns. Every turn escalated with `missing_confidence`, so the large model answered each one. Combined price-card cost is $0.1163, of which the large model is $0.1104. The run recorded intake, P2, recovery, learning, and the verify steps, and it called `read_practice_record` with ids from the practice-record set. It then called `start_lookalike` on the ESC-1042 case and stopped as `WrongCaseType`, because that tool only opens a fresh case. The lookalike gate held.
 
 ## Hosted demo
 
