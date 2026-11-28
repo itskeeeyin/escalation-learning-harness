@@ -50,6 +50,13 @@ def _until(name):
 
 SKIP_KNOWN_ERROR = [call for call in HAPPY_ESC_1042 if call["name"] not in {"match_recurrence", "match_known_error"}]
 
+RECOVER_INTAKE = [
+    {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+    {"name": "confirm_priority"},
+    {"name": "record_intake"},
+    {"name": "confirm_priority"},
+]
+
 SKIP_RESUBMIT = _until("return_engineering_proof") + [
     {"name": "verify_change", "arguments": {"action_id": "ENG"}},
 ]
@@ -75,6 +82,7 @@ SCRIPTS = {
     "early_complete": EARLY_COMPLETE,
     "skip_resubmit": SKIP_RESUBMIT,
     "skip_known_error": SKIP_KNOWN_ERROR,
+    "recover_intake": RECOVER_INTAKE,
     "lookalike": LOOKALIKE_ESC_1043,
 }
 
@@ -85,5 +93,6 @@ SCRIPT_CASE = {
     "early_complete": "ESC-1042",
     "skip_resubmit": "ESC-1042",
     "skip_known_error": "ESC-1042",
+    "recover_intake": "ESC-1042",
     "lookalike": "ESC-1043",
 }

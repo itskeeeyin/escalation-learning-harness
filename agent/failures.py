@@ -82,7 +82,7 @@ class CloseBeforeVerification(EffectivenessUnconfirmed):
 
 
 class SkipIntake(AgentFailure):
-    pass
+    """A tool ran before intake. The model can call record_intake and continue."""
 
 
 class WrongCaseType(AgentFailure):
@@ -128,7 +128,6 @@ HARD_STOPS = (
     SecretInTrace,
     MissingDecisionRecord,
     WriteBeforeApproval,
-    SkipIntake,
     WrongCaseType,
     WrongEscalationType,
     RepeatedGateLoop,

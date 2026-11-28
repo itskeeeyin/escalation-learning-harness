@@ -182,7 +182,9 @@ class ToolExecutor:
 
     def confirm_priority(self, arguments):
         if not self.harness.triage.confirmed:
-            raise SkipIntake("Confirm priority only after intake has recorded the case.")
+            raise SkipIntake(
+                "Confirm priority only after intake has recorded the case. Call record_intake first."
+            )
         if self.priority and self.priority["priority"] != "P2":
             raise WrongCaseType(
                 f"ESC-1042 is P2 on the practice matrix. Got {self.priority['priority']}."

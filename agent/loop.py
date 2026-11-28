@@ -23,6 +23,7 @@ from agent.failures import (
     PolicyGate,
     PostCloseCallIgnored,
     RepeatedGateLoop,
+    SkipIntake,
     StepBudgetExceeded,
     UnknownTool,
 )
@@ -291,7 +292,7 @@ class AgentLoop:
                         decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete, EffectivenessUnconfirmed, SkipIntake)):
                         turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)

@@ -15,7 +15,6 @@ from agent.failures import (
     FoundryServerBusy,
     ModelNoToolCall,
     SecretInTrace,
-    SkipIntake,
     UnknownTool,
 )
 from agent.loop import SYSTEM, AgentLoop, run_scripted
@@ -90,7 +89,10 @@ class TrajectoryTests(unittest.TestCase):
                 calls=[{"name": "confirm_priority"}],
                 checkpoint_path=Path(tmp) / "skip.json",
             )
-            self.assertEqual(skipped["outcome"]["failure_class"], SkipIntake.failure_class if False else "SkipIntake")
+            self.assertEqual(skipped["outcome"]["failure_class"], ModelNoToolCall.__name__)
+            self.assertIsNot(skipped["outcome"].get("completed"), True)
+            intake = next(step for step in skipped["steps"] if step.get("failure_class") == "SkipIntake")
+            self.assertIn("record_intake", intake["result"])
             unknown = run_scripted(
                 "unknown",
                 calls=[{"name": "not_a_tool"}, {"name": "complete_run"}],
@@ -717,6 +719,28 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIsNone(trace["outcome"].get("known_error"))
         self.assertIsNot(trace["outcome"].get("completed"), True)
         self.assertIn("match_known_error", SYSTEM)
+
+    def test_skip_intake_recovers_and_three_repeats_stop(self):
+        from agent.failures import SkipIntake
+        executor = ToolExecutor()
+        with self.assertRaises(SkipIntake) as caught:
+            executor.confirm_priority({})
+        self.assertIn("record_intake", str(caught.exception))
+        calls = [
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+            {"name": "confirm_priority"},
+            {"name": "record_intake"},
+            {"name": "confirm_priority"},
+        ]
+        repeat = [{"name": "confirm_priority"}] * 3
+        with tempfile.TemporaryDirectory() as tmp:
+            recovered = run_scripted("recover-intake", calls=calls, checkpoint_path=Path(tmp) / "recover.json")
+            repeated = run_scripted("repeat-intake", calls=repeat, checkpoint_path=Path(tmp) / "repeat.json")
+        confirms = [step for step in recovered["steps"] if step["name"] == "confirm_priority"]
+        self.assertEqual(confirms[0]["failure_class"], "SkipIntake")
+        self.assertIsNone(confirms[1].get("failure_class"))
+        self.assertIn("confirm_priority applied", confirms[1]["result"])
+        self.assertEqual(repeated["outcome"]["failure_class"], "RepeatedGateLoop")
 
 
 if __name__ == "__main__":

@@ -78,6 +78,22 @@ def evaluate(tmp):
         early_done,
     ))
 
+    recovered = run_scripted("recover_intake", checkpoint_path=tmp / "intake.json")
+    confirms = [step for step in recovered["steps"] if step["name"] == "confirm_priority"]
+    ok = (
+        confirms[0].get("failure_class") == "SkipIntake"
+        and "record_intake" in confirms[0]["result"]
+        and confirms[1].get("failure_class") is None
+        and "confirm_priority applied" in confirms[1]["result"]
+        and any(step["name"] == "record_intake" and not step.get("failure_class") for step in recovered["steps"])
+        and recovered["outcome"].get("failure_class") != "SkipIntake"
+    )
+    results.append(_case(
+        "recover_intake", ok,
+        [] if ok else ["Expected SkipIntake, then record_intake, then a successful confirm_priority."],
+        recovered,
+    ))
+
     skipped_error = run_scripted("skip_known_error", checkpoint_path=tmp / "known.json")
     recorded = [step.get("failure_class") for step in skipped_error["steps"]]
     close = next(step for step in skipped_error["steps"] if step["name"] == "close_case")
