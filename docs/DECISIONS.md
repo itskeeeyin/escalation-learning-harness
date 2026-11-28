@@ -17,9 +17,9 @@ Counts are taken from the committed trace files. `small` and `large` are model t
 | 7 | `traces/live/esc-1042-foundry-run7.json` | no | SkipIntake | 0.000826 | 2 | 2 | 0 |
 | 8 | `traces/live/esc-1042-foundry-run8.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
 | 9 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
-| 10 | | | | | | | |
+| 10 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.092086 | 40 | 32 | 8 |
 
-Run 10 is a placeholder for the next live run. The current `traces/live/esc-1042-foundry.json` is run 9. Run 8 is `traces/live/esc-1042-foundry-run8.json`.
+The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live/esc-1042-foundry-run9.json`. Run 8 is `traces/live/esc-1042-foundry-run8.json`.
 
 ## PR 13 — obligations and confidence streak
 
