@@ -101,7 +101,7 @@ The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live
 - Decision: A tool whose step is already complete raises `StepAlreadyDone` with `next_step` aimed at the next incomplete step. `DuplicateProposal` also stores `next_step` (`approve_write` or `execute_write`, with `proposal_index`). Both stay recoverable and count toward `RepeatedGateLoop`. After `match_recurrence` succeeds, `match_known_error` is the required next case-path tool. Any other case-path tool raises `PolicyGate` with that `next_step` until the known error is recorded.
 - Alternatives: Let the harness reject the repeat with the old `PolicyGate` text. Record the known error automatically inside `match_recurrence`.
 - Consequences: A second `approve_draft` names `load_recovery_evidence` and the rest of the path can still finish. `run_learning` immediately after `match_recurrence` names `match_known_error` and does not run the learning agents.
-- Commit / PR: PR 18.
+- Commit / PR: `b1c420f` on PR 18.
 
 ## PR 18 — support audit log
 
@@ -110,4 +110,4 @@ The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live
 - Decision: `python3 -m agent.audit <trace.json> [--format md|jsonl|csv]` renders timestamp, turn, step, actor (small model, large model, or harness), tool and redacted arguments, status (`ok`, `recoverable error`, or `hard stop`), failure class, message, `next_step`, routing decision, and cost. The log ends with completed, failure class, error counts, and open obligations still visible on the outcome. Missing and unreadable files raise `TraceFileMissing` and `TraceMalformed`. The Streamlit page has an Audit log section with an errors-only filter and a download button. `docs/audit-esc-1042-run10.md` is the rendered log for the current live trace.
 - Alternatives: Keep the step table in Streamlit as the only review surface.
 - Consequences: The renderer does not rewrite `traces/live`. Credential-shaped text is replaced in the rendered log.
-- Commit / PR: PR 18.
+- Commit / PR: `b1c420f` on PR 18.
