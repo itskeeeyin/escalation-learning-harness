@@ -16,7 +16,7 @@ Counts are taken from the committed trace files. `small` and `large` are model t
 | 6 | `traces/live/esc-1042-foundry-run6.json` | yes | none | 0.129246 | 26 | 6 | 20 |
 | 7 | `traces/live/esc-1042-foundry-run7.json` | no | SkipIntake | 0.000826 | 2 | 2 | 0 |
 | 8 | `traces/live/esc-1042-foundry.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
-| 9 | | | | | | | |
+| 9 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
 
 Run 9 is a placeholder for the next live run. The current `traces/live/esc-1042-foundry.json` is run 8, committed at `f724ceb`.
 
