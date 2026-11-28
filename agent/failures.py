@@ -82,6 +82,18 @@ class DuplicateProposal(AgentFailure):
     """A propose tool repeated an open write. The model can approve or execute the existing one."""
 
 
+class StepAlreadyDone(AgentFailure):
+    """The tool's step is already complete. The model can call the next incomplete step."""
+
+
+class TraceFileMissing(AgentFailure):
+    """The audit command was given a path that is not a file."""
+
+
+class TraceMalformed(AgentFailure):
+    """A trace file is not a JSON object with a steps list."""
+
+
 class EffectivenessUnconfirmed(AgentFailure):
     """Verification was requested out of order. The model can read the next tool and continue."""
 

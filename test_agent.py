@@ -844,6 +844,64 @@ class RoutingAndDecisionTests(unittest.TestCase):
             self.assertIn(tool, str(caught.exception), blocked)
             self.assertIn("next", str(caught.exception), blocked)
 
+    def test_finished_steps_and_known_error_order(self):
+        from agent.failures import DuplicateProposal, PolicyGate, StepAlreadyDone
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        registry = Registry()
+
+        def replay(until):
+            executor = ToolExecutor()
+            for call in HAPPY_ESC_1042:
+                if call["name"] == until:
+                    break
+                registry.call(executor, call["name"], call.get("arguments") or {})
+            return executor
+
+        finished = (
+            ("approve_draft", "approve_draft", {}, "load_recovery_evidence"),
+            ("approve_plan", "approve_plan", {}, "load_completion_evidence"),
+            ("load_completion_evidence", "load_completion_evidence", {}, "return_engineering_proof"),
+        )
+        for ready, tool, args, nxt in finished:
+            executor = replay(ready)
+            registry.call(executor, tool, args)
+            with self.assertRaises(StepAlreadyDone) as caught:
+                registry.call(executor, tool, args)
+            self.assertEqual(caught.exception.next_step["tool"], nxt)
+            self.assertIn(nxt, str(caught.exception))
+
+        held = replay("match_known_error")
+        with self.assertRaises(PolicyGate) as caught:
+            registry.call(held, "run_learning", {})
+        self.assertEqual(caught.exception.next_step, {
+            "tool": "match_known_error",
+            "args": {},
+            "reason": "match_known_error is required after match_recurrence.",
+        })
+        registry.call(held, "match_known_error", {})
+        registry.call(held, "run_learning", {})
+
+        writer = ToolExecutor()
+        registry.call(writer, "propose_jira", {})
+        with self.assertRaises(DuplicateProposal) as caught:
+            registry.call(writer, "propose_jira", {})
+        self.assertEqual(caught.exception.next_step["tool"], "approve_write")
+        self.assertEqual(caught.exception.next_step["args"], {"proposal_index": 0})
+
+        model = ScriptedModel([
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+            {"name": "record_intake"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+            {"name": "confirm_priority"},
+        ])
+        trace = AgentLoop(model, case_id="ESC-1042", script_name="happy").run()
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        self.assertTrue(any(step.get("failure_class") == "StepAlreadyDone" for step in trace["steps"]))
+
 
 if __name__ == "__main__":
     unittest.main()

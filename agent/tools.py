@@ -26,6 +26,7 @@ from agent.failures import (
     PolicyGate,
     DuplicateProposal,
     SkipIntake,
+    StepAlreadyDone,
     UnknownTool,
     WriteAlreadyApproved,
     WriteBeforeApproval,
@@ -61,6 +62,12 @@ def _string(description, enum=None):
 def next_step(executor):
     """The one tool the current case state still needs before later stages."""
     harness = executor.harness
+    if not harness.picker_stage and executor.recurrence_matched and executor.known_error != KNOWN_ERROR_ID:
+        return {
+            "tool": "match_known_error",
+            "args": {},
+            "reason": "match_known_error is required after match_recurrence.",
+        }
     if harness.picker_stage:
         order = {
             "Reported": ("inspect_lookalike", "The lookalike is reported and not inspected."),
@@ -316,7 +323,7 @@ class ToolExecutor:
                 self,
             )
         if action.get("state") == "Verified":
-            raise raised(PolicyGate, f"{action_id} is already verified.", self)
+            raise raised(StepAlreadyDone, f"{action_id} is already verified.", self)
         return self.apply_command("verify", action_id)
 
     def open_obligations(self):
@@ -430,8 +437,15 @@ class ToolExecutor:
             return
         index, proposal = found
         nxt = "execute_write" if proposal.state == "approved" else "approve_write"
+        step = {
+            "tool": nxt,
+            "args": {"proposal_index": index},
+            "reason": f"Write {index} is already {proposal.state}.",
+        }
+        rendered = ", ".join(f"{key}={value}" for key, value in step["args"].items())
         raise DuplicateProposal(
-            f"Write {index} is already {proposal.state}. Call {nxt} with proposal_index {index}."
+            f"Write {index} is already {proposal.state}. {step['reason']} call {nxt} with {rendered} next.",
+            next_step=step,
         )
 
     def propose_jira(self, arguments):
@@ -683,6 +697,96 @@ def arguments_valid(parameters, arguments):
     return True
 
 
+CASE_PATH = {
+    "classify_priority",
+    "record_intake",
+    "confirm_priority",
+    "approve_draft",
+    "revise_draft",
+    "load_recovery_evidence",
+    "confirm_recovery",
+    "run_learning",
+    "approve_plan",
+    "load_completion_evidence",
+    "return_engineering_proof",
+    "resubmit_engineering_proof",
+    "verify_change",
+    "close_case",
+    "complete_run",
+    "record_handoff",
+    "propose_jira",
+    "propose_slack",
+    "propose_servicenow",
+    "approve_write",
+    "execute_write",
+    "match_recurrence",
+}
+
+
+def step_already_done(executor, name, arguments):
+    """True when this tool's step has already been recorded on the case."""
+    harness = executor.harness
+    triage = harness.triage
+    decision = (triage.view().get("draft") or {}).get("decision") or {}
+    if name == "record_intake":
+        return bool(triage.confirmed)
+    if name == "classify_priority":
+        return executor.priority is not None
+    if name == "confirm_priority":
+        return bool(triage.priority_confirmed)
+    if name == "approve_draft":
+        return decision.get("decision") == "approved"
+    if name == "load_recovery_evidence":
+        return bool(harness.resolution_available)
+    if name == "confirm_recovery":
+        return harness.stage in {"Learn", "Verify", "Closed"}
+    if name == "run_learning":
+        return bool(harness.actions)
+    if name == "approve_plan":
+        return harness.stage in {"Verify", "Closed"}
+    if name == "load_completion_evidence":
+        return bool(harness.proof_available)
+    if name == "return_engineering_proof":
+        engineering = harness.actions.get("ENG") or {}
+        return engineering.get("state") not in {None, "Assigned"} or bool(engineering.get("proof_ready"))
+    if name == "resubmit_engineering_proof":
+        return bool((harness.actions.get("ENG") or {}).get("proof_ready"))
+    if name == "match_recurrence":
+        return bool(executor.recurrence_matched)
+    if name == "match_known_error":
+        return executor.known_error == KNOWN_ERROR_ID
+    if name == "verify_change":
+        action = harness.actions.get(arguments.get("action_id")) or {}
+        return action.get("state") == "Verified"
+    if name == "record_handoff":
+        return executor.handoffs.get(arguments.get("team")) == arguments.get("escalation_type")
+    if name == "close_case":
+        return harness.stage == "Closed"
+    if name == "execute_write":
+        index = arguments.get("proposal_index")
+        if isinstance(index, int) and 0 <= index < len(executor.writes):
+            return bool(executor.writes[index].get("receipt"))
+    return False
+
+
+def guard_repeat(executor, name, arguments):
+    """Reject a finished step, and hold the case path until the known error is recorded."""
+    if step_already_done(executor, name, arguments):
+        raise raised(StepAlreadyDone, f"{name} is already complete.", executor)
+    if (
+        not executor.harness.picker_stage
+        and executor.recurrence_matched
+        and executor.known_error != KNOWN_ERROR_ID
+        and name in CASE_PATH
+        and name != "match_known_error"
+    ):
+        raise raised(
+            PolicyGate,
+            f"{name} requires the known error. match_known_error is required after match_recurrence.",
+            executor,
+        )
+
+
 class Registry:
     def __init__(self):
         self._tools = {spec["name"]: spec for spec in tool_specs()}
@@ -698,4 +802,6 @@ class Registry:
         spec = self._tools.get(name)
         if spec is None:
             raise UnknownTool(f"Unknown tool {name}.")
-        return spec["handler"](executor, arguments or {})
+        arguments = arguments or {}
+        guard_repeat(executor, name, arguments)
+        return spec["handler"](executor, arguments)

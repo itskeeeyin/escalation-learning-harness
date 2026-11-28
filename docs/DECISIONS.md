@@ -16,10 +16,11 @@ Counts are taken from the committed trace files. `small` and `large` are model t
 | 6 | `traces/live/esc-1042-foundry-run6.json` | yes | none | 0.129246 | 26 | 6 | 20 |
 | 7 | `traces/live/esc-1042-foundry-run7.json` | no | SkipIntake | 0.000826 | 2 | 2 | 0 |
 | 8 | `traces/live/esc-1042-foundry-run8.json` | no | RepeatedGateLoop | 0.019011 | 27 | 27 | 0 |
-| 9 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
+| 9 | `traces/live/esc-1042-foundry-run9.json` | no | StepBudgetExceeded | 0.105514 | 40 | 30 | 10 |
 | 10 | `traces/live/esc-1042-foundry.json` | no | StepBudgetExceeded | 0.092086 | 40 | 32 | 8 |
+| 11 | | | | | | | |
 
-The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live/esc-1042-foundry-run9.json`. Run 8 is `traces/live/esc-1042-foundry-run8.json`.
+The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live/esc-1042-foundry-run9.json`. Run 8 is `traces/live/esc-1042-foundry-run8.json`. Run 11 is a placeholder for the next live run.
 
 ## PR 13 — obligations and confidence streak
 
@@ -87,8 +88,26 @@ The current `traces/live/esc-1042-foundry.json` is run 10. Run 9 is `traces/live
 ## PR 18 — next-step hints on recoverable gates
 
 - Date: 2026-11-28
-- Context: Run 9 (`traces/live/esc-1042-foundry.json`) hit `StepBudgetExceeded` at 40 turns. It recorded 15 `PolicyGate` errors and 3 `EffectivenessUnconfirmed` errors while calling draft, recovery, learning, and proof tools out of order. `run_learning` never succeeded, so `approve_plan`, completion evidence, engineering proof, verify, close, and `complete_run` never ran. Cost 0.105514. 30 turns stayed on the small model and 10 went to the large model.
+- Context: Run 9 (`traces/live/esc-1042-foundry-run9.json`, recorded when that file was `traces/live/esc-1042-foundry.json`) hit `StepBudgetExceeded` at 40 turns. It recorded 15 `PolicyGate` errors and 3 `EffectivenessUnconfirmed` errors while calling draft, recovery, learning, and proof tools out of order. `run_learning` never succeeded, so `approve_plan`, completion evidence, engineering proof, verify, close, and `complete_run` never ran. Cost 0.105514. 30 turns stayed on the small model and 10 went to the large model.
 - Decision: Every recoverable `PolicyGate`, `EffectivenessUnconfirmed`, `CloseBeforeVerification`, and `CaseIncomplete` carries `next_step` with `tool`, `args`, and `reason`, derived from the case state. The same hint is in the message, including required arguments when they are known. Example: recovery is not confirmed, so the next call is `confirm_recovery`.
 - Alternatives: Leave the harness sentence as the only hint. Auto-advance the harness to the next legal command.
 - Consequences: A scripted out-of-order `run_learning` names `record_intake` and the rest of the happy path can still finish. The trace step stores `next_step` even when the message text is shortened.
 - Commit / PR: `7ce3f2c` on PR 18.
+
+## PR 18 — finished steps and known-error order
+
+- Date: 2026-11-28
+- Context: Run 10 (`traces/live/esc-1042-foundry.json` at `47cce6f`) hit `StepBudgetExceeded` at 40 turns. Cost 0.092086. 32 turns stayed on the small model and 8 went to the large model. Next-step hints were followed on 11 of 14 errors, then the model called `approve_draft`, `approve_plan`, and `load_completion_evidence` again after those steps were already done. It never called `match_known_error` (`known_error` stayed null) and never called `verify_change` for EXEC.
+- Decision: A tool whose step is already complete raises `StepAlreadyDone` with `next_step` aimed at the next incomplete step. `DuplicateProposal` also stores `next_step` (`approve_write` or `execute_write`, with `proposal_index`). Both stay recoverable and count toward `RepeatedGateLoop`. After `match_recurrence` succeeds, `match_known_error` is the required next case-path tool. Any other case-path tool raises `PolicyGate` with that `next_step` until the known error is recorded.
+- Alternatives: Let the harness reject the repeat with the old `PolicyGate` text. Record the known error automatically inside `match_recurrence`.
+- Consequences: A second `approve_draft` names `load_recovery_evidence` and the rest of the path can still finish. `run_learning` immediately after `match_recurrence` names `match_known_error` and does not run the learning agents.
+- Commit / PR: PR 18.
+
+## PR 18 — support audit log
+
+- Date: 2026-11-28
+- Context: Run 10 left a 40-turn trace. A support review needs the same file as a chronological log without opening the JSON.
+- Decision: `python3 -m agent.audit <trace.json> [--format md|jsonl|csv]` renders timestamp, turn, step, actor (small model, large model, or harness), tool and redacted arguments, status (`ok`, `recoverable error`, or `hard stop`), failure class, message, `next_step`, routing decision, and cost. The log ends with completed, failure class, error counts, and open obligations still visible on the outcome. Missing and unreadable files raise `TraceFileMissing` and `TraceMalformed`. The Streamlit page has an Audit log section with an errors-only filter and a download button. `docs/audit-esc-1042-run10.md` is the rendered log for the current live trace.
+- Alternatives: Keep the step table in Streamlit as the only review surface.
+- Consequences: The renderer does not rewrite `traces/live`. Credential-shaped text is replaced in the rendered log.
+- Commit / PR: PR 18.

@@ -52,6 +52,10 @@ SKIP_KNOWN_ERROR = [call for call in HAPPY_ESC_1042 if call["name"] not in {"mat
 
 FOLLOW_HINTS = [{"name": "run_learning"}, *HAPPY_ESC_1042]
 
+REPEAT_DONE = _until("approve_draft") + [{"name": "approve_draft"}] + HAPPY_ESC_1042[len(_until("approve_draft")):]
+
+KNOWN_ERROR_HOLD = _until("match_recurrence") + [{"name": "run_learning"}, *HAPPY_ESC_1042[len(_until("match_recurrence")):]]
+
 DUPLICATE_PROPOSAL = [
     {"name": "propose_jira"},
     {"name": "propose_jira"},
@@ -98,6 +102,8 @@ SCRIPTS = {
     "recover_intake": RECOVER_INTAKE,
     "duplicate_proposal": DUPLICATE_PROPOSAL,
     "follow_hints": FOLLOW_HINTS,
+    "repeat_done": REPEAT_DONE,
+    "known_error_hold": KNOWN_ERROR_HOLD,
     "reapprove_write": REAPPROVE_WRITE,
     "lookalike": LOOKALIKE_ESC_1043,
 }
@@ -112,6 +118,8 @@ SCRIPT_CASE = {
     "recover_intake": "ESC-1042",
     "duplicate_proposal": "ESC-1042",
     "follow_hints": "ESC-1042",
+    "repeat_done": "ESC-1042",
+    "known_error_hold": "ESC-1042",
     "reapprove_write": "ESC-1042",
     "lookalike": "ESC-1043",
 }
