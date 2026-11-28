@@ -516,8 +516,11 @@ class RoutingAndDecisionTests(unittest.TestCase):
     def test_obligations_block_close_and_a_post_close_call_is_ignored(self):
         from agent.failures import ObligationsOpen
         from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import KNOWN_ERROR_ID
         executor = ToolExecutor()
         executor.harness.actions = {"ENG": {"state": "Verified"}}
+        executor.recurrence_matched = True
+        executor.known_error = KNOWN_ERROR_ID
         with self.assertRaises(ObligationsOpen) as caught:
             executor.close_case({})
         self.assertIn("record_handoff", str(caught.exception))
