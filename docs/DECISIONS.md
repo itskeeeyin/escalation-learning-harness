@@ -91,4 +91,4 @@ Run 10 is a placeholder for the next live run. The current `traces/live/esc-1042
 - Decision: Every recoverable `PolicyGate`, `EffectivenessUnconfirmed`, `CloseBeforeVerification`, and `CaseIncomplete` carries `next_step` with `tool`, `args`, and `reason`, derived from the case state. The same hint is in the message, including required arguments when they are known. Example: recovery is not confirmed, so the next call is `confirm_recovery`.
 - Alternatives: Leave the harness sentence as the only hint. Auto-advance the harness to the next legal command.
 - Consequences: A scripted out-of-order `run_learning` names `record_intake` and the rest of the happy path can still finish. The trace step stores `next_step` even when the message text is shortened.
-- Commit / PR: PR 18.
+- Commit / PR: `7ce3f2c` on PR 18.
