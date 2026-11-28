@@ -11,21 +11,17 @@
     "case_id": "ESC-1042",
     "completed": false,
     "effectiveness": "unconfirmed",
-    "escalation_types": {
-      "engineering": "functional"
-    },
-    "failure_class": "CloseBeforeVerification",
-    "failure_message": "Close is blocked until every assigned change is verified effective.",
-    "impact": 2,
-    "incident_state": "Coordinate",
-    "kedb": [
-      "KEDB-1042"
-    ],
-    "known_error": "KE-1042",
-    "priority": "P2",
+    "escalation_types": {},
+    "failure_class": "RepeatedGateLoop",
+    "failure_message": "read_practice_record hit PolicyGate 3 times. Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+    "impact": null,
+    "incident_state": "Engage",
+    "kedb": [],
+    "known_error": null,
+    "priority": null,
     "problem_state": "investigation",
     "step_cap": 40,
-    "urgency": 1,
+    "urgency": null,
     "write_states": []
   },
   "recorded_on": "2026-11-28",
@@ -37,22 +33,22 @@
         "tool_calls": [
           {
             "arguments": {},
-            "id": "call_6f982dfa268948cd8300dd26",
+            "id": "call_76be228d6b214f219cf5cff0",
             "name": "read_case_evidence"
           }
         ]
       },
-      "cost_usd": 0.000149,
+      "cost_usd": 0.000179,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Inspect current case evidence to determine next steps in escalation practice.",
         "relied_on": "model text",
         "tool": "read_case_evidence"
       },
       "failure_class": null,
       "index": 0,
       "kind": "model",
-      "latency_s": 0.6074,
+      "latency_s": 1.261748,
       "name": "foundry",
       "network": null,
       "result": "",
@@ -63,21 +59,21 @@
         "models": {
           "large": null,
           "small": {
-            "completion_tokens": 139,
-            "cost_usd": 0.000149,
+            "completion_tokens": 276,
+            "cost_usd": 0.000179,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 2429
+            "prompt_tokens": 2468
           }
         }
       },
-      "tokens": 2568
+      "tokens": 2744
     },
     {
       "arguments": {},
       "cost_usd": 0,
       "decision": {
         "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
+        "reason": "Inspect current case evidence to determine next steps in escalation practice.",
         "relied_on": "model text",
         "tool": "read_case_evidence"
       },
@@ -95,76 +91,35 @@
         "tool_calls": [
           {
             "arguments": {
-              "tool": "pagerduty"
-            },
-            "id": "call_9e0712e6d2244e6c9832e4a0",
-            "name": "read_sample_records"
-          }
-        ]
-      },
-      "cost_usd": 0.000142,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_sample_records"
-      },
-      "failure_class": null,
-      "index": 2,
-      "kind": "model",
-      "latency_s": 0.471782,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 80,
-            "cost_usd": 0.000142,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 2516
-          }
-        }
-      },
-      "tokens": 2596
-    },
-    {
-      "arguments": {
-        "tool": "pagerduty"
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_sample_records"
-      },
-      "failure_class": null,
-      "index": 3,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "read_sample_records",
-      "network": null,
-      "result": "{\"sample\": true, \"tool\": \"pagerduty\", \"record\": {\"signal\": {\"tool\": \"pagerduty\", \"external_id\": \"Q0SAMPLEINCIDENT\", \"title\": \"Assessment draft discarded during template edit\", \"status\": \"triggered\", \"summary\": \"An administrator reported ...",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
               "record_id": "E1"
             },
-            "id": "call_ae3fc8805cda4e4fa2daedbc",
+            "id": "chatcmpl-tool-a6af7f838a276d71",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F1"
+            },
+            "id": "chatcmpl-tool-a5d7760bc6d0e115",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F2"
+            },
+            "id": "chatcmpl-tool-9e419e74a2229aea",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F3"
+            },
+            "id": "chatcmpl-tool-985966612e7f315e",
             "name": "read_practice_record"
           }
         ]
       },
-      "cost_usd": 0.000167,
+      "cost_usd": 0.003225,
       "decision": {
         "alternatives": [],
         "reason": "The model named the tool and did not add a reason.",
@@ -172,31 +127,76 @@
         "tool": "read_practice_record"
       },
       "failure_class": null,
-      "index": 4,
+      "index": 2,
       "kind": "model",
-      "latency_s": 0.5435,
+      "latency_s": 1.409292,
       "name": "foundry",
       "network": null,
-      "result": "",
+      "result": "read_practice_record,read_practice_record,read_practice_record,read_practice_record",
       "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "answered_by": "large",
+        "escalation_reason": "missing_confidence",
+        "model_id": "zai-org/GLM-5.3",
         "models": {
-          "large": null,
+          "large": {
+            "completion_tokens": 64,
+            "cost_usd": 0.003084,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 2002
+          },
           "small": {
-            "completion_tokens": 107,
-            "cost_usd": 0.000167,
+            "completion_tokens": 64,
+            "cost_usd": 0.000141,
             "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 2913
+            "prompt_tokens": 2555
           }
         }
       },
-      "tokens": 3020
+      "tokens": 4685
     },
     {
       "arguments": {
         "record_id": "E1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": "PolicyGate",
+      "index": 3,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "Practice record E1 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "KB2-F1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": "PolicyGate",
+      "index": 4,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "Practice record KB2-F1 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "KB2-F2"
       },
       "cost_usd": 0,
       "decision": {
@@ -211,1087 +211,43 @@
       "latency_s": 0.0,
       "name": "read_practice_record",
       "network": null,
-      "result": "Practice record E1 is not in the fictional evidence set.",
+      "result": "Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
       "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "record_id": "KB2-F1"
-            },
-            "id": "call_7a3746aef5e9467b909c1f03",
-            "name": "read_practice_record"
-          }
-        ]
-      },
-      "cost_usd": 0.000165,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_practice_record"
-      },
-      "failure_class": null,
-      "index": 6,
-      "kind": "model",
-      "latency_s": 0.51753,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 83,
-            "cost_usd": 0.000165,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 2971
-          }
-        }
-      },
-      "tokens": 3054
-    },
-    {
-      "arguments": {
-        "record_id": "KB2-F1"
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_practice_record"
-      },
-      "failure_class": "PolicyGate",
-      "index": 7,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "read_practice_record",
-      "network": null,
-      "result": "Practice record KB2-F1 is not in the fictional evidence set.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "record_id": "KB2-F2"
-            },
-            "id": "call_8c79a1d87ef1400eb296ac38",
-            "name": "read_practice_record"
-          }
-        ]
-      },
-      "cost_usd": 0.00016,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_practice_record"
-      },
-      "failure_class": null,
-      "index": 8,
-      "kind": "model",
-      "latency_s": 0.328953,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 40,
-            "cost_usd": 0.00016,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3033
-          }
-        }
-      },
-      "tokens": 3073
     },
     {
       "arguments": {
         "record_id": "KB2-F2"
       },
       "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "read_practice_record"
-      },
-      "failure_class": "PolicyGate",
-      "index": 9,
-      "kind": "tool",
+      "failure_class": "RepeatedGateLoop",
+      "index": 6,
+      "kind": "gate",
       "latency_s": 0.0,
       "name": "read_practice_record",
       "network": null,
-      "result": "Practice record KB2-F2 is not in the fictional evidence set.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_d422c26000b04a2db34d72de",
-            "name": "record_intake"
-          }
-        ]
-      },
-      "cost_usd": 0.000247,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "record_intake"
-      },
-      "failure_class": null,
-      "index": 10,
-      "kind": "model",
-      "latency_s": 1.580944,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 462,
-            "cost_usd": 0.000247,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3095
-          }
-        }
-      },
-      "tokens": 3557
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "record_intake"
-      },
-      "failure_class": null,
-      "index": 11,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "record_intake",
-      "network": null,
-      "result": "reveal applied. Stage is Coordinate. Revision is 1.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "impact": 2,
-              "urgency": 1
-            },
-            "id": "call_57451aa3aa1b4361bbffe796",
-            "name": "classify_priority"
-          }
-        ]
-      },
-      "cost_usd": 0.00021,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "classify_priority"
-      },
-      "failure_class": null,
-      "index": 12,
-      "kind": "model",
-      "latency_s": 1.013218,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 266,
-            "cost_usd": 0.00021,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3141
-          }
-        }
-      },
-      "tokens": 3407
-    },
-    {
-      "arguments": {
-        "impact": 2,
-        "urgency": 1
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "classify_priority"
-      },
-      "failure_class": null,
-      "index": 13,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "classify_priority",
-      "network": null,
-      "result": "Example matrix maps impact 2 and urgency 1 to P2.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_85e47c64e498404e80428cdc",
-            "name": "confirm_priority"
-          }
-        ]
-      },
-      "cost_usd": 0.000165,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_priority"
-      },
-      "failure_class": null,
-      "index": 14,
-      "kind": "model",
-      "latency_s": 0.307885,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 21,
-            "cost_usd": 0.000165,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3210
-          }
-        }
-      },
-      "tokens": 3231
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_priority"
-      },
-      "failure_class": null,
-      "index": 15,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "confirm_priority",
-      "network": null,
-      "result": "confirm_priority applied. Stage is Coordinate. Revision is 2.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_65f70ca15269493b8dd6726b",
-            "name": "match_recurrence"
-          }
-        ]
-      },
-      "cost_usd": 0.000192,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "match_recurrence"
-      },
-      "failure_class": null,
-      "index": 16,
-      "kind": "model",
-      "latency_s": 0.672537,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 148,
-            "cost_usd": 0.000192,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3257
-          }
-        }
-      },
-      "tokens": 3405
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "match_recurrence"
-      },
-      "failure_class": null,
-      "index": 17,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "match_recurrence",
-      "network": null,
-      "result": "{\"sample\": true, \"matched\": [\"ESC-0987\", \"ESC-1011\"], \"excluded\": [\"ESC-1043\"]}",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_be64f596f5cd45b48041bc2f",
-            "name": "match_known_error"
-          }
-        ]
-      },
-      "cost_usd": 0.000255,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "match_known_error"
-      },
-      "failure_class": null,
-      "index": 18,
-      "kind": "model",
-      "latency_s": 1.610261,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 442,
-            "cost_usd": 0.000255,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3329
-          }
-        }
-      },
-      "tokens": 3771
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "match_known_error"
-      },
-      "failure_class": null,
-      "index": 19,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "match_known_error",
-      "network": null,
-      "result": "Matched known error KE-1042 and KEDB-1042 for draft discard on template authoring.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {
-              "escalation_type": "functional",
-              "team": "engineering"
-            },
-            "id": "call_3559cf362acd400196e0d6fb",
-            "name": "record_handoff"
-          }
-        ]
-      },
-      "cost_usd": 0.000266,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "record_handoff"
-      },
-      "failure_class": null,
-      "index": 20,
-      "kind": "model",
-      "latency_s": 1.720432,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 485,
-            "cost_usd": 0.000266,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3389
-          }
-        }
-      },
-      "tokens": 3874
-    },
-    {
-      "arguments": {
-        "escalation_type": "functional",
-        "team": "engineering"
-      },
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "record_handoff"
-      },
-      "failure_class": null,
-      "index": 21,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "record_handoff",
-      "network": null,
-      "result": "Recorded a functional handoff for engineering.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_1038bd6f0ad64de9a7ef524f",
-            "name": "load_recovery_evidence"
-          }
-        ]
-      },
-      "cost_usd": 0.000235,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "load_recovery_evidence"
-      },
-      "failure_class": null,
-      "index": 22,
-      "kind": "model",
-      "latency_s": 1.108104,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 311,
-            "cost_usd": 0.000235,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3454
-          }
-        }
-      },
-      "tokens": 3765
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "load_recovery_evidence"
-      },
-      "failure_class": "PolicyGate",
-      "index": 23,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "load_recovery_evidence",
-      "network": null,
-      "result": "Approve the customer draft first.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_b985f0caea404224be793447",
-            "name": "approve_draft"
-          }
-        ]
-      },
-      "cost_usd": 0.000188,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_draft"
-      },
-      "failure_class": null,
-      "index": 24,
-      "kind": "model",
-      "latency_s": 0.313587,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 65,
-            "cost_usd": 0.000188,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3496
-          }
-        }
-      },
-      "tokens": 3561
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_draft"
-      },
-      "failure_class": null,
-      "index": 25,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "approve_draft",
-      "network": null,
-      "result": "approve applied. Stage is Coordinate. Revision is 3.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_2faa3eae86e94eb69b2abaa6",
-            "name": "confirm_recovery"
-          }
-        ]
-      },
-      "cost_usd": 0.000216,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": null,
-      "index": 26,
-      "kind": "model",
-      "latency_s": 0.742252,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 196,
-            "cost_usd": 0.000216,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3543
-          }
-        }
-      },
-      "tokens": 3739
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": "PolicyGate",
-      "index": 27,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "confirm_recovery",
-      "network": null,
-      "result": "Recovery requires validation, acceptance and an approved draft.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_90fb23f5fab54c41b7cd5575",
-            "name": "run_learning"
-          }
-        ]
-      },
-      "cost_usd": 0.000214,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": null,
-      "index": 28,
-      "kind": "model",
-      "latency_s": 0.688822,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 172,
-            "cost_usd": 0.000214,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3586
-          }
-        }
-      },
-      "tokens": 3758
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": "PolicyGate",
-      "index": 29,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "run_learning",
-      "network": null,
-      "result": "Confirm customer recovery before running the learning agents.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_1384db3c599e4b39b799a0ea",
-            "name": "confirm_recovery"
-          }
-        ]
-      },
-      "cost_usd": 0.000207,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": null,
-      "index": 30,
-      "kind": "model",
-      "latency_s": 0.496746,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 130,
-            "cost_usd": 0.000207,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3627
-          }
-        }
-      },
-      "tokens": 3757
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "confirm_recovery"
-      },
-      "failure_class": "PolicyGate",
-      "index": 31,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "confirm_recovery",
-      "network": null,
-      "result": "Recovery requires validation, acceptance and an approved draft.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_2beaaf01757e48c19437ed1e",
-            "name": "run_learning"
-          }
-        ]
-      },
-      "cost_usd": 0.000226,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": null,
-      "index": 32,
-      "kind": "model",
-      "latency_s": 0.841865,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 210,
-            "cost_usd": 0.000226,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3670
-          }
-        }
-      },
-      "tokens": 3880
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": "PolicyGate",
-      "index": 33,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "run_learning",
-      "network": null,
-      "result": "Confirm customer recovery before running the learning agents.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_02405bb65a764016b89eff03",
-            "name": "approve_plan"
-          }
-        ]
-      },
-      "cost_usd": 0.000278,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_plan"
-      },
-      "failure_class": null,
-      "index": 34,
-      "kind": "model",
-      "latency_s": 1.652136,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 462,
-            "cost_usd": 0.000278,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3711
-          }
-        }
-      },
-      "tokens": 4173
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "approve_plan"
-      },
-      "failure_class": "PolicyGate",
-      "index": 35,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "approve_plan",
-      "network": null,
-      "result": "Run and review the learning agents first.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_03773e91ae8d40a49454a890",
-            "name": "load_completion_evidence"
-          }
-        ]
-      },
-      "cost_usd": 0.000228,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "load_completion_evidence"
-      },
-      "failure_class": null,
-      "index": 36,
-      "kind": "model",
-      "latency_s": 0.788941,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 200,
-            "cost_usd": 0.000228,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3751
-          }
-        }
-      },
-      "tokens": 3951
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "load_completion_evidence"
-      },
-      "failure_class": "PolicyGate",
-      "index": 37,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "load_completion_evidence",
-      "network": null,
-      "result": "Approve the follow-up plan first.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_7d8d1f35575a4253952b5518",
-            "name": "run_learning"
-          }
-        ]
-      },
-      "cost_usd": 0.000277,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": null,
-      "index": 38,
-      "kind": "model",
-      "latency_s": 1.52686,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 436,
-            "cost_usd": 0.000277,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3794
-          }
-        }
-      },
-      "tokens": 4230
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "run_learning"
-      },
-      "failure_class": "PolicyGate",
-      "index": 39,
-      "kind": "tool",
-      "latency_s": 0.0,
-      "name": "run_learning",
-      "network": null,
-      "result": "Confirm customer recovery before running the learning agents.",
-      "tokens": 0
-    },
-    {
-      "arguments": {
-        "tool_calls": [
-          {
-            "arguments": {},
-            "id": "call_6772bb5b5b994bfaa5f33583",
-            "name": "close_case"
-          }
-        ]
-      },
-      "cost_usd": 0.000225,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "close_case"
-      },
-      "failure_class": null,
-      "index": 40,
-      "kind": "model",
-      "latency_s": 0.730778,
-      "name": "foundry",
-      "network": null,
-      "result": "",
-      "routing": {
-        "answered_by": "small",
-        "escalation_reason": null,
-        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-        "models": {
-          "large": null,
-          "small": {
-            "completion_tokens": 166,
-            "cost_usd": 0.000225,
-            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
-            "prompt_tokens": 3835
-          }
-        }
-      },
-      "tokens": 4001
-    },
-    {
-      "arguments": {},
-      "cost_usd": 0,
-      "decision": {
-        "alternatives": [],
-        "reason": "The model named the tool and did not add a reason.",
-        "relied_on": "model text",
-        "tool": "close_case"
-      },
-      "failure_class": "CloseBeforeVerification",
-      "index": 41,
-      "kind": "gate",
-      "latency_s": 0.0,
-      "name": "close_case",
-      "network": null,
-      "result": "Close is blocked until every assigned change is verified effective.",
+      "result": "read_practice_record hit PolicyGate 3 times. Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
       "tokens": 0
     }
   ],
   "totals": {
     "by_model": {
       "nvidia/Nemotron-3.5-Lightning-30B-A3B": {
-        "completion_tokens": 4621,
-        "cost_usd": 0.004412,
-        "prompt_tokens": 69750,
+        "completion_tokens": 340,
+        "cost_usd": 0.00032,
+        "prompt_tokens": 5023,
         "tier": "small"
+      },
+      "zai-org/GLM-5.3": {
+        "completion_tokens": 64,
+        "cost_usd": 0.003084,
+        "prompt_tokens": 2002,
+        "tier": "large"
       }
     },
-    "completion_tokens": 4621,
-    "cost_usd": 0.004412,
-    "latency_s": 18.264533,
-    "model_turns": 21,
-    "prompt_tokens": 69750
+    "completion_tokens": 404,
+    "cost_usd": 0.003404,
+    "latency_s": 2.67104,
+    "model_turns": 2,
+    "prompt_tokens": 7025
   }
 }
