@@ -90,6 +90,19 @@ CRUSOE_API_KEY=... python3 -m agent --case ESC-1042 --model routed --trace trace
 
 `CRUSOE_SMALL_MODEL` defaults to `nvidia/Nemotron-3.5-Lightning-30B-A3B` and `CRUSOE_LARGE_MODEL` to `zai-org/GLM-5.3`. The trace is marked `backend: foundry` and `live: true`, with the date, both model ids, and the price-card cost. The key is not written into the file. The [hosted demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) is the `dist/` tree from `build_demo.py`. The eval workflow builds and checks that tree. It does not publish it. Details are in [agent harness](docs/agent-harness.md).
 
+## Run the Streamlit demo
+
+From a checkout with Python 3.11 or newer:
+
+```sh
+python3 -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+`requirements.txt` installs Streamlit only. The app reads the case harness and the JSON files already in the repository. It does not call Foundry or any other network service.
+
+The Streamlit Community Cloud entrypoint is `streamlit_app.py` on `main`. Community Cloud redeploys that file when `main` changes.
+
 ## Prior work and license
 
 The demo reuses the prior assessment workflow built on [Runbook Copilot](https://github.com/itskeeeyin/runbook-copilot/tree/d40faf4) and the golden-case approach from [Copilot Evals](https://github.com/itskeeeyin/copilot-evals/tree/60d8e98). The diagrams follow the visual style of those repos. See [MIT license and attribution](LICENSE).
