@@ -35,6 +35,7 @@ from agent.model import (
     resolve_max_tokens,
 )
 from agent.score import missing_decision_records
+from agent.tools import ToolExecutor
 from agent.trace import assert_no_secrets, dumps_trace
 
 
@@ -177,6 +178,7 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertEqual(model.large.index, 1)
         routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
         self.assertEqual(routing["escalation_reason"], "EmptyCompletion")
+        self.assertEqual(routing["routing_decision"], "escalate:EmptyCompletion")
         self.assertEqual(routing["answered_by"], "large")
 
     def test_unknown_tool_escalates(self):
@@ -186,6 +188,7 @@ class RoutingAndDecisionTests(unittest.TestCase):
         )
         routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
         self.assertEqual(routing["escalation_reason"], "UnknownTool")
+        self.assertEqual(routing["routing_decision"], "escalate:UnknownTool")
         names = [step["name"] for step in trace["steps"] if step["kind"] == "tool"]
         self.assertEqual(names, ["read_case_evidence"])
 
@@ -196,12 +199,14 @@ class RoutingAndDecisionTests(unittest.TestCase):
         )
         schema_routing = next(step for step in schema_trace["steps"] if step["kind"] == "model")["routing"]
         self.assertEqual(schema_routing["escalation_reason"], "schema_validation")
+        self.assertEqual(schema_routing["routing_decision"], "escalate:schema_validation")
         low_trace, _model = _one_step(
             [{"name": "read_case_evidence", "reason": "Unsure.", "relied_on": "case evidence", "confidence": 0.2}],
             [{"name": "read_case_evidence", "reason": "Small confidence was below the threshold.", "relied_on": "case evidence", "confidence": 0.8}],
         )
         low_routing = next(step for step in low_trace["steps"] if step["kind"] == "model")["routing"]
         self.assertEqual(low_routing["escalation_reason"], "low_confidence")
+        self.assertEqual(low_routing["routing_decision"], "escalate:low_confidence")
         self.assertEqual(low_routing["answered_by"], "large")
 
     def test_text_without_a_tool_escalates(self):
@@ -211,6 +216,7 @@ class RoutingAndDecisionTests(unittest.TestCase):
         )
         routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
         self.assertEqual(routing["escalation_reason"], "ModelNoToolCall")
+        self.assertEqual(routing["routing_decision"], "escalate:ModelNoToolCall")
 
     def test_price_defaults_and_payload_budget(self):
         keys = [
@@ -317,12 +323,13 @@ class RoutingAndDecisionTests(unittest.TestCase):
                 checkpoint_path=Path(tmp) / "confidence.json",
             ).run(stop_after=1)
         routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
-        self.assertEqual(routing["escalation_reason"], "missing_confidence")
-        self.assertEqual(routing["answered_by"], "large")
+        self.assertEqual(routing["routing_decision"], "confidence_missing")
+        self.assertIsNone(routing["escalation_reason"])
+        self.assertEqual(routing["answered_by"], "small")
         tool = next(step for step in trace["steps"] if step["kind"] == "tool")
         self.assertEqual(tool["name"], "read_case_evidence")
         self.assertNotIn("reason", tool["arguments"])
-        self.assertEqual(tool["decision"]["reason"], "The small model omitted confidence.")
+        self.assertEqual(tool["decision"]["reason"], "Read the visible evidence first.")
         from agent.model import absorb_decision_args
         stripped = absorb_decision_args(ModelTurn(
             tool_calls=[ToolCall("read_case_evidence", {"reason": "Read the visible evidence first.", "confidence": "0.2"}, "live-1")],
@@ -460,6 +467,65 @@ class RoutingAndDecisionTests(unittest.TestCase):
         listed = json.loads(next(message["content"] for message in loop.messages if message["role"] == "tool"))
         self.assertEqual(listed["practice_record_ids"], list(PRACTICE_RECORD_IDS))
         self.assertIn("evidence_ids", listed)
+        self.assertTrue(listed["open_obligations"])
+        for tool in registry.schemas():
+            required = tool["function"]["parameters"]["required"]
+            self.assertIn("reason", required)
+            self.assertIn("confidence", required)
+
+    def test_confidence_missing_escalates_only_after_the_streak(self):
+        def bare():
+            return ModelTurn(
+                tool_calls=[ToolCall("read_case_evidence", {}, "live")],
+                text="", prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+            )
+
+        class LiveStub:
+            name = "foundry"
+            model_id = "stub-small"
+
+            def complete(self, messages, tools, *, on_retry=None):
+                return bare()
+
+        large = ScriptedModel([{
+            "name": "read_case_evidence",
+            "reason": "Third missing confidence escalates.",
+            "relied_on": "case evidence",
+            "confidence": 0.9,
+        }])
+        model = RoutedModel(LiveStub(), large, backend="routed")
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = AgentLoop(
+                model, case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "streak.json",
+            ).run(stop_after=3)
+        decisions = [step["routing"]["routing_decision"] for step in trace["steps"] if step["kind"] == "model"]
+        self.assertEqual(decisions, [
+            "confidence_missing", "confidence_missing", "escalate:confidence_missing",
+        ])
+        answered = [step["routing"]["answered_by"] for step in trace["steps"] if step["kind"] == "model"]
+        self.assertEqual(answered, ["small", "small", "large"])
+
+    def test_obligations_block_close_and_a_post_close_call_is_ignored(self):
+        from agent.failures import ObligationsOpen
+        from agent.scripts import HAPPY_ESC_1042
+        executor = ToolExecutor()
+        executor.harness.actions = {"ENG": {"state": "Verified"}}
+        with self.assertRaises(ObligationsOpen) as caught:
+            executor.close_case({})
+        self.assertIn("record_handoff", str(caught.exception))
+        self.assertIn("propose_jira", str(caught.exception))
+        calls = [dict(call) for call in HAPPY_ESC_1042 if call["name"] != "complete_run"]
+        calls.append({"name": "start_lookalike"})
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("post-close", calls=calls, checkpoint_path=Path(tmp) / "post.json")
+        self.assertTrue(trace["outcome"]["completed"])
+        self.assertIsNone(trace["outcome"]["failure_class"])
+        classes = [step.get("failure_class") for step in trace["steps"]]
+        self.assertIn("PostCloseCallIgnored", classes)
+        self.assertNotIn("WrongCaseType", classes)
+        close = next(step for step in trace["steps"] if step["name"] == "close_case" and step["kind"] == "tool")
+        self.assertIn("complete_run", close["result"])
 
 
 if __name__ == "__main__":

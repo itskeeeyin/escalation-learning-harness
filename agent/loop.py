@@ -17,7 +17,9 @@ from agent.failures import (
     AgentFailure,
     CostBudgetExceeded,
     ModelNoToolCall,
+    ObligationsOpen,
     PolicyGate,
+    PostCloseCallIgnored,
     RepeatedGateLoop,
     StepBudgetExceeded,
     UnknownTool,
@@ -36,7 +38,8 @@ SYSTEM = (
     "or pass optional tool arguments named reason and confidence. "
     "Those two arguments are removed before the tool runs. "
     "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
-    "Make one tool call per turn unless the calls are independent reads."
+    "Make one tool call per turn unless the calls are independent reads. "
+    "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8."
 )
 
 
@@ -257,6 +260,18 @@ class AgentLoop:
             self.messages.append(assistant_wire(turn))
             turn_hits = set()
             for call in turn.tool_calls:
+                if self.executor.harness.stage == "Closed" and call.name != "complete_run":
+                    note = PostCloseCallIgnored(
+                        f"{call.name} arrived after close. This run is the closed case. "
+                        "Call complete_run. ESC-1043 is a separate run."
+                    )
+                    add_step(
+                        self.trace, kind="tool", name=call.name, arguments=call.arguments,
+                        result=str(note), failure_class=note.failure_class,
+                        decision=_tool_decision(turn.decision, call.name),
+                    )
+                    self.messages.append(tool_wire(call, str(note)))
+                    return self.finish(completed=True)
                 try:
                     result = self.registry.call(self.executor, call.name, call.arguments)
                 except AgentFailure as exc:
@@ -267,7 +282,7 @@ class AgentLoop:
                         decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen)):
                         turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)

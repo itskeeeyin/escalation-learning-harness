@@ -47,6 +47,8 @@ def order_failures(trace):
     before("record_intake", "confirm_priority")
     before("confirm_recovery", "run_learning")
     before("approve_write", "execute_write")
+    before("record_handoff", "close_case")
+    before("execute_write", "close_case")
     if "close_case" in names:
         close_at = names.index("close_case")
         verifies = [index for index, name in enumerate(names) if name == "verify_change"]

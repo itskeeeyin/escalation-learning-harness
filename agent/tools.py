@@ -21,6 +21,7 @@ from integrations.slack import SlackAdapter
 from agent.failures import (
     CloseBeforeVerification,
     EffectivenessUnconfirmed,
+    ObligationsOpen,
     PolicyGate,
     SkipIntake,
     UnknownTool,
@@ -129,6 +130,7 @@ class ToolExecutor:
             "stage": view["stage"],
             "evidence_ids": sorted(view["evidence"]),
             "practice_record_ids": list(PRACTICE_RECORD_IDS),
+            "open_obligations": self.open_obligations(),
         })
 
     def classify_priority(self, arguments):
@@ -230,6 +232,44 @@ class ToolExecutor:
             raise PolicyGate(f"{action_id} is already verified.")
         return self.apply_command("verify", action_id)
 
+    def open_obligations(self):
+        """Handoffs and the dry-run customer update still owed before close."""
+        items = []
+        for team, kind in (
+            ("support", "functional"),
+            ("engineering", "functional"),
+            ("executive", "hierarchical"),
+        ):
+            if self.handoffs.get(team) != kind:
+                items.append({
+                    "need": f"{team} {kind} handoff",
+                    "tool": "record_handoff",
+                    "arguments": {"team": team, "escalation_type": kind},
+                })
+        if not self._dry_run_done():
+            if not self.writes:
+                need, tool = "customer update write", "propose_jira"
+            elif self.writes[-1]["proposal"].state != "approved":
+                need, tool = "approval for the customer update write", "approve_write"
+            else:
+                need, tool = "dry-run execution of the approved customer update", "execute_write"
+            items.append({"need": need, "tool": tool})
+        return items
+
+    def obligations_line(self):
+        items = self.open_obligations()
+        if not items:
+            return "Open obligations: none."
+        return "Open obligations: " + "; ".join(
+            f"{item['need']} is open. Call {item['tool']}." for item in items
+        )
+
+    def _dry_run_done(self):
+        return any(
+            item.get("receipt") and item["receipt"].get("network") is False
+            for item in self.writes
+        )
+
     def close_case(self, arguments):
         actions = list(self.harness.actions.values())
         if not actions or any(row.get("state") != "Verified" for row in actions):
@@ -237,7 +277,11 @@ class ToolExecutor:
                 "Close is blocked until every assigned change is verified effective. "
                 "Verified changes are missing. Call verify_change for each assigned action before close_case."
             )
-        return self.apply_command("close")
+        owed = self.open_obligations()
+        if owed:
+            detail = "; ".join(f"{item['need']} is open. Call {item['tool']}." for item in owed)
+            raise ObligationsOpen(f"Close is blocked. {detail}")
+        return self.apply_command("close") + " Call complete_run. Do not open another case in this run."
 
     def start_lookalike(self, arguments):
         if self.harness.stage != "Engage" or self.harness.triage.confirmed:
@@ -277,7 +321,7 @@ class ToolExecutor:
         except ItilFailure as exc:
             raise WrongEscalationType(str(exc)) from exc
         self.handoffs[team] = record["escalation"]
-        return f"Recorded a {record['escalation']} handoff for {team}."
+        return f"Recorded a {record['escalation']} handoff for {team}. {self.obligations_line()}"
 
     def _lesson(self):
         return lesson_from_actions(DATA["actions"])
@@ -285,7 +329,7 @@ class ToolExecutor:
     def propose_jira(self, arguments):
         proposal = self.adapters["jira"].propose_action_item(self._lesson(), self._lesson().actions[0])
         self.writes.append({"proposal": proposal, "receipt": None})
-        return f"Proposed Jira write {len(self.writes) - 1}. State is proposed."
+        return f"Proposed Jira write {len(self.writes) - 1}. State is proposed. {self.obligations_line()}"
 
     def propose_slack(self, arguments):
         sample = SlackAdapter().load_sample()
@@ -315,7 +359,7 @@ class ToolExecutor:
             item["proposal"] = approve(item["proposal"])
         except ApprovalRequired as exc:
             raise PolicyGate(str(exc)) from exc
-        return f"Approved write {index}. State is approved. It has not been sent."
+        return f"Approved write {index}. State is approved. It has not been sent. {self.obligations_line()}"
 
     def execute_write(self, arguments):
         index, item = self._proposal(arguments)
@@ -335,7 +379,7 @@ class ToolExecutor:
         item["receipt"] = receipt
         if receipt.get("network"):
             raise PolicyGate("A write receipt reported network=true. The agent only dry-runs.")
-        return f"Write {index} finished as {receipt['status']}. network=false.{note}"
+        return f"Write {index} finished as {receipt['status']}. network=false.{note} {self.obligations_line()}"
 
     def complete_run(self, arguments):
         return arguments.get("summary") or "Run complete."
@@ -425,6 +469,18 @@ def tool_specs():
     ]
 
 
+def published_parameters(parameters):
+    """Every tool asks for a reason and a confidence. Both are removed before the tool runs."""
+    properties = dict(parameters.get("properties") or {})
+    properties["reason"] = {"type": "string", "description": "One-line reason for this call."}
+    properties["confidence"] = {"type": "number", "description": "Confidence from 0 to 1 for this call."}
+    required = list(parameters.get("required") or [])
+    for name in ("reason", "confidence"):
+        if name not in required:
+            required.append(name)
+    return {**parameters, "properties": properties, "required": required, "additionalProperties": False}
+
+
 def openai_tools():
     return [
         {
@@ -432,7 +488,7 @@ def openai_tools():
             "function": {
                 "name": spec["name"],
                 "description": spec["description"],
-                "parameters": spec["parameters"],
+                "parameters": published_parameters(spec["parameters"]),
             },
         }
         for spec in tool_specs()

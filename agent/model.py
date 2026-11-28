@@ -33,6 +33,7 @@ DEFAULT_LARGE_PRICE_OUT = 4.40
 DEFAULT_MAX_TOKENS = 4000
 DEFAULT_REASONING_EFFORT = "low"
 DEFAULT_CONFIDENCE_THRESHOLD = 0.5
+DEFAULT_CONFIDENCE_MISSING_STREAK = 3
 BACKOFF_SECONDS = (0.5, 1.0, 2.0)
 MAX_ATTEMPTS = 4
 
@@ -210,6 +211,13 @@ def confidence_threshold():
     return _env_float("CRUSOE_CONFIDENCE_THRESHOLD", DEFAULT_CONFIDENCE_THRESHOLD)
 
 
+def confidence_missing_limit():
+    raw = os.environ.get("CRUSOE_CONFIDENCE_MISSING_STREAK")
+    if raw is None or raw.strip() == "":
+        return DEFAULT_CONFIDENCE_MISSING_STREAK
+    return max(1, int(raw))
+
+
 def decision_block(tool, reason, alternatives, relied_on):
     return {
         "tool": tool,
@@ -380,6 +388,16 @@ def _schema_for(tools, name):
     return None
 
 
+def execution_parameters(parameters):
+    """Schema used after reason and confidence have been removed from the call."""
+    properties = {
+        key: value for key, value in (parameters.get("properties") or {}).items()
+        if key not in {"reason", "confidence"}
+    }
+    required = [key for key in (parameters.get("required") or []) if key not in {"reason", "confidence"}]
+    return {**parameters, "properties": properties, "required": required}
+
+
 def _as_confidence(value):
     if value is None or isinstance(value, bool):
         return None
@@ -414,23 +432,26 @@ def absorb_decision_args(turn):
 
 
 def _small_problem(turn, tools, *, require_confidence):
-    """Return an escalation reason, or None when the small reply can be used."""
+    """Return (escalation reason or None, whether confidence was omitted).
+
+    An omitted confidence is not itself an escalation reason. Explicit low
+    confidence, an empty reply, a missing tool, an unknown tool, and a schema
+    failure are.
+    """
     if not turn.tool_calls and not (turn.text or "").strip():
-        return "EmptyCompletion"
+        return "EmptyCompletion", False
     if not turn.tool_calls:
-        return "ModelNoToolCall"
+        return "ModelNoToolCall", False
     from agent.tools import arguments_valid
     for call in turn.tool_calls:
         schema = _schema_for(tools, call.name)
         if schema is None:
-            return "UnknownTool"
-        if not arguments_valid(schema, call.arguments):
-            return "schema_validation"
-    if require_confidence and turn.confidence is None:
-        return "missing_confidence"
+            return "UnknownTool", False
+        if not arguments_valid(execution_parameters(schema), call.arguments):
+            return "schema_validation", False
     if turn.confidence is not None and turn.confidence < confidence_threshold():
-        return "low_confidence"
-    return None
+        return "low_confidence", False
+    return None, bool(require_confidence and turn.confidence is None)
 
 
 class RoutedModel:
@@ -451,6 +472,7 @@ class RoutedModel:
             self.small_model_id = "scripted-small"
         if getattr(large, "name", "") == "scripted":
             self.large_model_id = "scripted-large"
+        self.confidence_missing_streak = 0
 
     @property
     def index(self):
@@ -479,8 +501,24 @@ class RoutedModel:
                 cost_usd=0.0, latency_s=0.0,
             )
             reason = "EmptyCompletion"
+        confidence_missing = False
         if reason is None:
-            reason = _small_problem(small_turn, tools, require_confidence=require_confidence)
+            reason, confidence_missing = _small_problem(
+                small_turn, tools, require_confidence=require_confidence,
+            )
+        routing_decision = "stay"
+        if reason:
+            self.confidence_missing_streak = 0
+            routing_decision = "escalate:" + reason
+        elif confidence_missing:
+            self.confidence_missing_streak += 1
+            if self.confidence_missing_streak >= confidence_missing_limit():
+                reason = "confidence_missing"
+                routing_decision = "escalate:confidence_missing"
+            else:
+                routing_decision = "confidence_missing"
+        else:
+            self.confidence_missing_streak = 0
         small_row = _usage_row(self.small_model_id, small_turn, "small", prices)
         if reason is None:
             chosen = small_turn
@@ -500,6 +538,8 @@ class RoutedModel:
             "answered_by": tier,
             "model_id": model_id,
             "escalation_reason": reason,
+            "routing_decision": routing_decision,
+            "confidence_missing_streak": self.confidence_missing_streak,
             "models": {"small": small_row, "large": large_row},
         }
         decision = chosen.decision or decision_from_text(chosen.text, chosen.tool_calls[0].name if chosen.tool_calls else None)
