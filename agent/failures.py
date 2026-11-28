@@ -105,6 +105,10 @@ class ObligationsOpen(AgentFailure):
     """Close was requested while a handoff or the customer-update write is still open."""
 
 
+class CaseIncomplete(AgentFailure):
+    """complete_run was called before the practice case finished. The model can continue."""
+
+
 class PostCloseCallIgnored(AgentFailure):
     """A call arrived after the case closed. The run ends; the call is not executed."""
 

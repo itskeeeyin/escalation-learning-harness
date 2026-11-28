@@ -18,7 +18,7 @@ from agent.failures import (
     SkipIntake,
     UnknownTool,
 )
-from agent.loop import AgentLoop, run_scripted
+from agent.loop import SYSTEM, AgentLoop, run_scripted
 from agent.model import (
     DEFAULT_LARGE_MODEL,
     DEFAULT_SMALL_MODEL,
@@ -96,10 +96,17 @@ class TrajectoryTests(unittest.TestCase):
                 calls=[{"name": "not_a_tool"}, {"name": "complete_run"}],
                 checkpoint_path=Path(tmp) / "unknown.json",
             )
-        self.assertEqual(unknown["outcome"]["failure_class"], None)
-        self.assertTrue(unknown["outcome"]["completed"])
-        classes = [step["failure_class"] for step in unknown["steps"]]
+        classes = [step.get("failure_class") for step in unknown["steps"]]
         self.assertIn(UnknownTool.__name__, classes)
+        self.assertLess(classes.index(UnknownTool.__name__), classes.index("CaseIncomplete"))
+        incomplete = next(step for step in unknown["steps"] if step.get("failure_class") == "CaseIncomplete")
+        self.assertIn("complete_run is blocked", incomplete["result"])
+        self.assertIn("confirm_priority", incomplete["result"])
+        self.assertIn("approve_draft", incomplete["result"])
+        self.assertIn("confirm_recovery", incomplete["result"])
+        self.assertIn("verify_change", incomplete["result"])
+        self.assertIsNot(unknown["outcome"].get("completed"), True)
+        self.assertEqual(unknown["outcome"]["failure_class"], ModelNoToolCall.__name__)
 
     def test_model_no_tool_call(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -526,6 +533,60 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertNotIn("WrongCaseType", classes)
         close = next(step for step in trace["steps"] if step["name"] == "close_case" and step["kind"] == "tool")
         self.assertIn("complete_run", close["result"])
+
+    def test_complete_run_lists_each_missing_step_and_accepts_the_full_path(self):
+        from agent.failures import CaseIncomplete
+        from agent.scripts import HAPPY_ESC_1042
+        from agent.tools import Registry
+
+        fresh = ToolExecutor()
+        with self.assertRaises(CaseIncomplete) as caught:
+            fresh.complete_run({})
+        message = str(caught.exception)
+        for phrase in (
+            "confirm_priority",
+            "approve_draft",
+            "confirm_recovery",
+            "verify_change",
+            "close_case",
+            "record_handoff",
+            "propose_jira",
+        ):
+            self.assertIn(phrase, message)
+
+        finished = ToolExecutor()
+        registry = Registry()
+        for call in HAPPY_ESC_1042:
+            if call["name"] == "complete_run":
+                continue
+            registry.call(finished, call["name"], call.get("arguments") or {})
+        self.assertIn("practice run finished", finished.complete_run({"summary": "practice run finished"}))
+
+        gaps = [
+            ("priority", lambda ex: setattr(ex.harness.triage, "priority_confirmed", False), "confirm_priority"),
+            ("draft", lambda ex: ex.harness.triage.audit.clear(), "approve_draft"),
+            ("recovery", lambda ex: setattr(ex.harness, "stage", "Coordinate"), "confirm_recovery"),
+            ("verify", lambda ex: ex.harness.actions["ENG"].__setitem__("state", "Assigned"), "verify_change"),
+            ("close", lambda ex: setattr(ex.harness, "stage", "Verify"), "close_case"),
+            ("handoff", lambda ex: ex.handoffs.clear(), "record_handoff"),
+            ("write", lambda ex: ex.writes.clear(), "propose_jira"),
+        ]
+        for label, undo, tool in gaps:
+            again = ToolExecutor()
+            for call in HAPPY_ESC_1042:
+                if call["name"] == "complete_run":
+                    continue
+                registry.call(again, call["name"], call.get("arguments") or {})
+            undo(again)
+            with self.assertRaises(CaseIncomplete, msg=label) as caught:
+                again.complete_run({})
+            self.assertIn(tool, str(caught.exception), label)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("early_complete", checkpoint_path=Path(tmp) / "early.json")
+        self.assertIn("CaseIncomplete", [step.get("failure_class") for step in trace["steps"]])
+        self.assertIsNot(trace["outcome"].get("completed"), True)
+        self.assertIn("confirm priority", SYSTEM)
 
 
 if __name__ == "__main__":
