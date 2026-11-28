@@ -101,6 +101,14 @@ class RepeatedGateLoop(AgentFailure):
     """The same tool hit the same gate on three consecutive model turns."""
 
 
+class ObligationsOpen(AgentFailure):
+    """Close was requested while a handoff or the customer-update write is still open."""
+
+
+class PostCloseCallIgnored(AgentFailure):
+    """A call arrived after the case closed. The run ends; the call is not executed."""
+
+
 # Stops the run. PolicyGate and UnknownTool are written on the trace and the loop continues.
 HARD_STOPS = (
     FoundryKeyMissing,
