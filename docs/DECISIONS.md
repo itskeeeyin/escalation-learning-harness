@@ -120,7 +120,7 @@ The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/liv
 - Decision: Before each model turn the harness sends one short case-state block: completed steps, remaining steps in the required order, and the single next tool with arguments when they are known. The model step stores a hash plus those lists. Finished steps are not listed as remaining.
 - Alternatives: Keep sending only the error's `next_step` after a bad call. Append a new state message on every turn and leave the old ones in the thread.
 - Consequences: The scripted happy path still completes. A fresh turn names `record_intake`. After the draft is approved, that step is in the done list and the next tool is `load_recovery_evidence`.
-- Commit / PR: PR 18.
+- Commit / PR: `231ebfd` on PR 18.
 
 ## PR 18 — audit log times and remaining steps
 
@@ -129,4 +129,4 @@ The current `traces/live/esc-1042-foundry.json` is run 11. Run 10 is `traces/liv
 - Decision: New traces store an ISO 8601 wall-clock timestamp on each step. A trace step with no timestamp is rendered as `not recorded`; the turn and step numbers keep the order, and no time is invented. Markdown and CSV show `tool(args)` for model rows. JSONL keeps the full arguments. Each row includes `duration_s` when the step stored latency. The summary's open obligations are the required steps that never succeeded. `docs/audit-esc-1042-run11.md` is that rendering of the current live trace.
 - Alternatives: Copy `recorded_on` onto every step. Leave the call id in the markdown table.
 - Consequences: Run 11's log says `not recorded` on every row. A new scripted step matches `YYYY-MM-DDTHH:MM:SSZ`.
-- Commit / PR: PR 18.
+- Commit / PR: `231ebfd` on PR 18.
