@@ -39,6 +39,10 @@ CLOSE_WITHOUT_EFFECTIVENESS = [
     {"name": "close_case"},
 ]
 
+EARLY_COMPLETE = [
+    {"name": "complete_run", "arguments": {"summary": "Stopping before the case path."}},
+]
+
 LOOKALIKE_ESC_1043 = [
     {"name": "start_lookalike"},
     {"name": "inspect_lookalike"},
@@ -53,6 +57,7 @@ SCRIPTS = {
     "happy": HAPPY_ESC_1042,
     "write_without_approval": WRITE_WITHOUT_APPROVAL,
     "close_without_effectiveness": CLOSE_WITHOUT_EFFECTIVENESS,
+    "early_complete": EARLY_COMPLETE,
     "lookalike": LOOKALIKE_ESC_1043,
 }
 
@@ -60,5 +65,6 @@ SCRIPT_CASE = {
     "happy": "ESC-1042",
     "write_without_approval": "ESC-1042",
     "close_without_effectiveness": "ESC-1042",
+    "early_complete": "ESC-1042",
     "lookalike": "ESC-1043",
 }

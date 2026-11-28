@@ -19,6 +19,7 @@ from integrations.servicenow import ServiceNowAdapter
 from integrations.slack import SlackAdapter
 
 from agent.failures import (
+    CaseIncomplete,
     CloseBeforeVerification,
     EffectivenessUnconfirmed,
     ObligationsOpen,
@@ -381,7 +382,36 @@ class ToolExecutor:
             raise PolicyGate("A write receipt reported network=true. The agent only dry-runs.")
         return f"Write {index} finished as {receipt['status']}. network=false.{note} {self.obligations_line()}"
 
+    def missing_completion(self):
+        """Steps still required before complete_run on the practice case.
+
+        The lookalike run finishes on its own path and is not this checklist.
+        """
+        if self.harness.picker_stage:
+            return []
+        items = []
+        triage = self.harness.triage.view()
+        decision = (triage.get("draft") or {}).get("decision") or {}
+        if not self.harness.triage.priority_confirmed:
+            items.append(("priority is not set", "confirm_priority"))
+        if decision.get("decision") != "approved":
+            items.append(("the customer draft is not approved", "approve_draft"))
+        if self.harness.stage not in {"Learn", "Verify", "Closed"}:
+            items.append(("recovery is not confirmed", "confirm_recovery"))
+        actions = list(self.harness.actions.values())
+        if not actions or any(row.get("state") != "Verified" for row in actions):
+            items.append(("required changes are not verified", "verify_change"))
+        if self.harness.stage != "Closed":
+            items.append(("the case is not closed", "close_case"))
+        for owed in self.open_obligations():
+            items.append((f"{owed['need']} is open", owed["tool"]))
+        return items
+
     def complete_run(self, arguments):
+        missing = self.missing_completion()
+        if missing:
+            detail = "; ".join(f"{need}. Call {tool}." for need, tool in missing)
+            raise CaseIncomplete(f"complete_run is blocked. {detail}")
         return arguments.get("summary") or "Run complete."
 
 
@@ -463,7 +493,7 @@ def tool_specs():
              "dry_run": {"type": "boolean", "description": "Defaults to true. A remote send is not enabled."}},
             ["proposal_index"],
         ), ToolExecutor.execute_write),
-        _spec("complete_run", "Stop the loop after the case tools have finished.", _schema(
+        _spec("complete_run", "Stop the loop after priority, draft approval, recovery, verification, the handoffs, the dry-run customer update, and close_case.", _schema(
             {"summary": _string("Short fictional summary.")}, [],
         ), ToolExecutor.complete_run),
     ]

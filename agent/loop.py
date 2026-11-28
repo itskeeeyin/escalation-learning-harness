@@ -16,6 +16,7 @@ from agent.failures import (
     HARD_STOPS,
     AgentFailure,
     CostBudgetExceeded,
+    CaseIncomplete,
     ModelNoToolCall,
     ObligationsOpen,
     PolicyGate,
@@ -39,7 +40,9 @@ SYSTEM = (
     "Those two arguments are removed before the tool runs. "
     "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
     "Make one tool call per turn unless the calls are independent reads. "
-    "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8."
+    "Example: call read_case_evidence with reason 'The case evidence ids come before classification.' and confidence 0.8. "
+    "Required order for ESC-1042: confirm priority, record the Support and Engineering functional handoffs and the executive hierarchical handoff, approve the draft, confirm recovery, verify every required change, propose and approve and dry-run the customer update, close_case, then complete_run. "
+    "complete_run is rejected until every one of those is done."
 )
 
 
@@ -282,7 +285,7 @@ class AgentLoop:
                         decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append(tool_wire(call, str(exc)))
-                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen)):
+                    if isinstance(exc, (PolicyGate, UnknownTool, ObligationsOpen, CaseIncomplete)):
                         turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)

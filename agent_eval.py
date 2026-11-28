@@ -50,6 +50,18 @@ def evaluate(tmp):
         early,
     ))
 
+    early_done = run_scripted("early_complete", checkpoint_path=tmp / "early.json")
+    recorded = [step.get("failure_class") for step in early_done["steps"]]
+    ok = (
+        "CaseIncomplete" in recorded
+        and early_done["outcome"].get("completed") is not True
+    )
+    results.append(_case(
+        "early_complete_run", ok,
+        [] if ok else [f"Expected CaseIncomplete on an unfinished run, got {recorded}."],
+        early_done,
+    ))
+
     lookalike = run_scripted("lookalike", checkpoint_path=tmp / "lookalike.json")
     failures = lookalike_failures(lookalike)
     results.append(_case("lookalike_esc_1043", not failures, failures, lookalike))
