@@ -1,0 +1,785 @@
+{
+  "backend": "foundry",
+  "case_id": "ESC-1042",
+  "fictional": "Fictional sample. Not a customer or employee record.",
+  "live": true,
+  "models": {
+    "large": "zai-org/GLM-5.3",
+    "small": "nvidia/Nemotron-3.5-Lightning-30B-A3B"
+  },
+  "outcome": {
+    "case_id": "ESC-1042",
+    "completed": true,
+    "effectiveness": "unconfirmed",
+    "escalation_types": {
+      "engineering": "functional",
+      "executive": "hierarchical",
+      "support": "functional"
+    },
+    "failure_class": null,
+    "failure_message": null,
+    "impact": null,
+    "incident_state": "Engage",
+    "kedb": [],
+    "known_error": null,
+    "priority": null,
+    "problem_state": "investigation",
+    "step_cap": 40,
+    "urgency": null,
+    "write_states": [
+      {
+        "operation": "POST /rest/api/3/issue",
+        "receipt": {
+          "detail": "Dry run. The request was not sent.",
+          "network": false,
+          "operation": "POST /rest/api/3/issue",
+          "request": {
+            "fields": {
+              "description": {
+                "content": [
+                  {
+                    "content": [
+                      {
+                        "text": "CI covers the cancel path and verifies the draft name and permanent-loss warning appear before confirmation. Owner: Assessment engineering lead. Team: Engineering. Cause: The draft was discarded. A test copy showed the prompt omitted the draft name and the permanent loss of configuration.",
+                        "type": "text"
+                      }
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "type": "doc",
+                "version": 1
+              },
+              "issuetype": {
+                "name": "Task"
+              },
+              "labels": [
+                "escalation-learning",
+                "eng"
+              ],
+              "project": {
+                "key": "LEARN"
+              },
+              "summary": "ESC-1042 ENG: Protect the draft discard path"
+            }
+          },
+          "state": "approved",
+          "status": "dry_run",
+          "tool": "jira"
+        },
+        "request": {
+          "fields": {
+            "description": {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "CI covers the cancel path and verifies the draft name and permanent-loss warning appear before confirmation. Owner: Assessment engineering lead. Team: Engineering. Cause: The draft was discarded. A test copy showed the prompt omitted the draft name and the permanent loss of configuration.",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "doc",
+              "version": 1
+            },
+            "issuetype": {
+              "name": "Task"
+            },
+            "labels": [
+              "escalation-learning",
+              "eng"
+            ],
+            "project": {
+              "key": "LEARN"
+            },
+            "summary": "ESC-1042 ENG: Protect the draft discard path"
+          }
+        },
+        "state": "approved",
+        "summary": "Create a LEARN action item for ENG.",
+        "tool": "jira"
+      }
+    ]
+  },
+  "recorded_on": "2026-11-28",
+  "run_id": "ESC-1042-happy",
+  "sample": true,
+  "steps": [
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_418442580eac44a395cc9090",
+            "name": "read_case_evidence"
+          }
+        ]
+      },
+      "cost_usd": 0.000291,
+      "decision": {
+        "alternatives": [],
+        "reason": "Retrieve currently visible evidence ids on the case to determine next steps.",
+        "relied_on": "model text",
+        "tool": "read_case_evidence"
+      },
+      "failure_class": null,
+      "index": 0,
+      "kind": "model",
+      "latency_s": 1.230162,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 229,
+            "cost_usd": 0.000291,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 4901
+          }
+        },
+        "routing_decision": "stay"
+      },
+      "tokens": 5130
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Retrieve currently visible evidence ids on the case to determine next steps.",
+        "relied_on": "model text",
+        "tool": "read_case_evidence"
+      },
+      "failure_class": null,
+      "index": 1,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_case_evidence",
+      "network": null,
+      "result": "{\"sample\": true, \"case_id\": \"ESC-1042\", \"stage\": \"Engage\", \"evidence_ids\": [\"E1\", \"KB2-F1\", \"KB2-F2\", \"KB2-F3\"], \"practice_record_ids\": [\"H1\", \"H2\", \"H3\", \"P1\", \"P2\", \"P3\", \"P4\", \"R1\", \"R2\", \"R3\", \"S1\", \"S2\", \"V1\", \"V2\", \"V3\"], \"open_obl...",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "record_id": "H1"
+            },
+            "id": "chatcmpl-tool-a5bdacefa8821429",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "P2"
+            },
+            "id": "chatcmpl-tool-967c4d6018ddda7e",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "R1"
+            },
+            "id": "chatcmpl-tool-b98222121c19924c",
+            "name": "read_practice_record"
+          }
+        ]
+      },
+      "cost_usd": 0.006149,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": null,
+      "index": 2,
+      "kind": "model",
+      "latency_s": 2.138721,
+      "name": "foundry",
+      "network": null,
+      "result": "read_practice_record,read_practice_record,read_practice_record",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 0,
+        "escalation_reason": "schema_validation",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 92,
+            "cost_usd": 0.005847,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 3887
+          },
+          "small": {
+            "completion_tokens": 212,
+            "cost_usd": 0.000302,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5199
+          }
+        },
+        "routing_decision": "escalate:schema_validation"
+      },
+      "tokens": 9390
+    },
+    {
+      "arguments": {
+        "record_id": "H1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": null,
+      "index": 3,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "{\"sample\": true, \"id\": \"H1\", \"record\": [\"Prior case ESC-0987\", \"Confirmed draft discard in assessment template authoring. An administrator expected to reopen a draft after confirming Discard.\"]}",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "P2"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": null,
+      "index": 4,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "{\"sample\": true, \"id\": \"P2\", \"record\": [\"Publish and audit records\", \"The template is published in the Compliance solution. The audit log shows a successful publish and no discard event for this template.\"]}",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "R1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": null,
+      "index": 5,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "{\"sample\": true, \"id\": \"R1\", \"record\": [\"Resolution log\", \"Support checked the rebuilt template against the worksheet. All 18 required questions and both routing paths passed.\"]}",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "escalation_type": "functional",
+              "team": "support"
+            },
+            "id": "call_44380149ad4d4974aedab32a",
+            "name": "record_handoff"
+          }
+        ]
+      },
+      "cost_usd": 0.000298,
+      "decision": {
+        "alternatives": [],
+        "reason": "Record functional support handoff as open obligation",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 6,
+      "kind": "model",
+      "latency_s": 0.703769,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 0,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 128,
+            "cost_usd": 0.000298,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5446
+          }
+        },
+        "routing_decision": "stay"
+      },
+      "tokens": 5574
+    },
+    {
+      "arguments": {
+        "escalation_type": "functional",
+        "team": "support"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Record functional support handoff as open obligation",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 7,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "record_handoff",
+      "network": null,
+      "result": "Recorded a functional handoff for support. Open obligations: engineering functional handoff is open. Call record_handoff.; executive hierarchical handoff is open. Call record_handoff.; customer update write is open. Call propose_jira.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "escalation_type": "functional",
+              "team": "engineering"
+            },
+            "id": "call_fb4476b20f4649ef93bb71d0",
+            "name": "record_handoff"
+          }
+        ]
+      },
+      "cost_usd": 0.000287,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 8,
+      "kind": "model",
+      "latency_s": 0.346917,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 1,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 48,
+            "cost_usd": 0.000287,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5550
+          }
+        },
+        "routing_decision": "confidence_missing"
+      },
+      "tokens": 5598
+    },
+    {
+      "arguments": {
+        "escalation_type": "functional",
+        "team": "engineering"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 9,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "record_handoff",
+      "network": null,
+      "result": "Recorded a functional handoff for engineering. Open obligations: executive hierarchical handoff is open. Call record_handoff.; customer update write is open. Call propose_jira.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "escalation_type": "hierarchical",
+              "team": "executive"
+            },
+            "id": "call_26aade8c0b7940f4a9b568da",
+            "name": "record_handoff"
+          }
+        ]
+      },
+      "cost_usd": 0.000292,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 10,
+      "kind": "model",
+      "latency_s": 0.30647,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "confidence_missing_streak": 2,
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 51,
+            "cost_usd": 0.000292,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5642
+          }
+        },
+        "routing_decision": "confidence_missing"
+      },
+      "tokens": 5693
+    },
+    {
+      "arguments": {
+        "escalation_type": "hierarchical",
+        "team": "executive"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "record_handoff"
+      },
+      "failure_class": null,
+      "index": 11,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "record_handoff",
+      "network": null,
+      "result": "Recorded a hierarchical handoff for executive. Open obligations: customer update write is open. Call propose_jira.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "chatcmpl-tool-a90cf8ec24b2b57a",
+            "name": "propose_jira"
+          }
+        ]
+      },
+      "cost_usd": 0.006286,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "propose_jira"
+      },
+      "failure_class": null,
+      "index": 12,
+      "kind": "model",
+      "latency_s": 0.979325,
+      "name": "foundry",
+      "network": null,
+      "result": "propose_jira",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 3,
+        "escalation_reason": "confidence_missing",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 8,
+            "cost_usd": 0.005994,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 4256
+          },
+          "small": {
+            "completion_tokens": 29,
+            "cost_usd": 0.000292,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5724
+          }
+        },
+        "routing_decision": "escalate:confidence_missing"
+      },
+      "tokens": 10017
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "propose_jira"
+      },
+      "failure_class": null,
+      "index": 13,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "propose_jira",
+      "network": null,
+      "result": "Proposed Jira write 0. State is proposed. Open obligations: approval for the customer update write is open. Call approve_write.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "proposal_index": 0
+            },
+            "id": "chatcmpl-tool-9a896286af3725f7",
+            "name": "approve_write"
+          }
+        ]
+      },
+      "cost_usd": 0.00637,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "approve_write"
+      },
+      "failure_class": null,
+      "index": 14,
+      "kind": "model",
+      "latency_s": 0.976163,
+      "name": "foundry",
+      "network": null,
+      "result": "approve_write",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 4,
+        "escalation_reason": "confidence_missing",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 13,
+            "cost_usd": 0.006072,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 4296
+          },
+          "small": {
+            "completion_tokens": 43,
+            "cost_usd": 0.000298,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5785
+          }
+        },
+        "routing_decision": "escalate:confidence_missing"
+      },
+      "tokens": 10137
+    },
+    {
+      "arguments": {
+        "proposal_index": 0
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "approve_write"
+      },
+      "failure_class": null,
+      "index": 15,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "approve_write",
+      "network": null,
+      "result": "Approved write 0. State is approved. It has not been sent. Open obligations: dry-run execution of the approved customer update is open. Call execute_write.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "proposal_index": 0
+            },
+            "id": "chatcmpl-tool-a35155e238bdbc40",
+            "name": "execute_write"
+          }
+        ]
+      },
+      "cost_usd": 0.00645,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "execute_write"
+      },
+      "failure_class": null,
+      "index": 16,
+      "kind": "model",
+      "latency_s": 1.151365,
+      "name": "foundry",
+      "network": null,
+      "result": "execute_write",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 5,
+        "escalation_reason": "confidence_missing",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 13,
+            "cost_usd": 0.006142,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 4346
+          },
+          "small": {
+            "completion_tokens": 72,
+            "cost_usd": 0.000308,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5863
+          }
+        },
+        "routing_decision": "escalate:confidence_missing"
+      },
+      "tokens": 10294
+    },
+    {
+      "arguments": {
+        "proposal_index": 0
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "execute_write"
+      },
+      "failure_class": null,
+      "index": 17,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "execute_write",
+      "network": false,
+      "result": "Write 0 finished as dry_run. network=false. Open obligations: none.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "summary": "ESC-1042 handled: evidence reviewed, handoffs recorded, customer update approved and dry-run."
+            },
+            "id": "chatcmpl-tool-8493c154936a15e9",
+            "name": "complete_run"
+          }
+        ]
+      },
+      "cost_usd": 0.006671,
+      "decision": {
+        "alternatives": [],
+        "reason": "All obligations for ESC-1042 are complete.",
+        "relied_on": "model text",
+        "tool": "complete_run"
+      },
+      "failure_class": null,
+      "index": 18,
+      "kind": "model",
+      "latency_s": 1.418236,
+      "name": "foundry",
+      "network": null,
+      "result": "complete_run",
+      "routing": {
+        "answered_by": "large",
+        "confidence_missing_streak": 6,
+        "escalation_reason": "confidence_missing",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 54,
+            "cost_usd": 0.006368,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 4379
+          },
+          "small": {
+            "completion_tokens": 36,
+            "cost_usd": 0.000303,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 5922
+          }
+        },
+        "routing_decision": "escalate:confidence_missing"
+      },
+      "tokens": 10391
+    },
+    {
+      "arguments": {
+        "summary": "ESC-1042 handled: evidence reviewed, handoffs recorded, customer update approved and dry-run."
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "All obligations for ESC-1042 are complete.",
+        "relied_on": "model text",
+        "tool": "complete_run"
+      },
+      "failure_class": null,
+      "index": 19,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "complete_run",
+      "network": null,
+      "result": "ESC-1042 handled: evidence reviewed, handoffs recorded, customer update approved and dry-run.",
+      "tokens": 0
+    }
+  ],
+  "totals": {
+    "by_model": {
+      "nvidia/Nemotron-3.5-Lightning-30B-A3B": {
+        "completion_tokens": 848,
+        "cost_usd": 0.002671,
+        "prompt_tokens": 50032,
+        "tier": "small"
+      },
+      "zai-org/GLM-5.3": {
+        "completion_tokens": 180,
+        "cost_usd": 0.030423,
+        "prompt_tokens": 21164,
+        "tier": "large"
+      }
+    },
+    "completion_tokens": 1028,
+    "cost_usd": 0.033094,
+    "latency_s": 9.251128,
+    "model_turns": 9,
+    "prompt_tokens": 71196
+  }
+}
