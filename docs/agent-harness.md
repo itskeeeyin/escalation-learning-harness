@@ -56,7 +56,11 @@ The routed command writes a trace with `backend` `foundry`, `live` true, `record
 
 A file at `traces/live/esc-1042-foundry.json` is optional. `build_demo.py` copies it to `dist/agent-trace-live.json` when it is present. The trace page then offers **Recorded run on Crusoe Foundry** beside the scripted replay and labels it as one recorded run on fictional data. Without that file the page still loads the scripted trace.
 
-That committed file is one recorded run on fictional ESC-1042 data, dated 2026-11-28. Only the small model answered (`nvidia/Nemotron-3.5-Lightning-30B-A3B`). The price-card cost is $0.0044. The run stopped at `CloseBeforeVerification` because close was attempted before every assigned change was verified. The gate held. The same trace also shows repeated `PolicyGate` results for tools called before their precondition. Those repeats are why a later change stops the third identical gate as `RepeatedGateLoop` and tells the model which tool is missing. This file is the run from before that change. It is not a claim that a later run finishes the case.
+Two fictional ESC-1042 recordings are in the tree, both dated 2026-11-28. Neither is a finished case.
+
+`traces/live/esc-1042-foundry-run1.json` is the earlier run, kept for comparison. Only the small model answered (`nvidia/Nemotron-3.5-Lightning-30B-A3B`). The price-card cost is $0.0044. It stopped at `CloseBeforeVerification` because close was attempted before every assigned change was verified. The close gate held. That run is from before the tool-message and repeated-gate changes.
+
+`traces/live/esc-1042-foundry.json` is the later run, and it is the file `build_demo.py` copies onto the trace page. Two model turns. The first stayed on the small model. The second escalated with `missing_confidence` and the large model (`zai-org/GLM-5.3`) answered. Combined price-card cost is $0.0034. The run then called `read_practice_record` for an evidence id that is not in the fictional set. The gate text named `read_case_evidence`. The same tool hit `PolicyGate` three times and stopped as `RepeatedGateLoop`. That stop is the guard firing.
 
 ## Hosted demo
 
