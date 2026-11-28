@@ -1,0 +1,253 @@
+{
+  "backend": "foundry",
+  "case_id": "ESC-1042",
+  "fictional": "Fictional sample. Not a customer or employee record.",
+  "live": true,
+  "models": {
+    "large": "zai-org/GLM-5.3",
+    "small": "nvidia/Nemotron-3.5-Lightning-30B-A3B"
+  },
+  "outcome": {
+    "case_id": "ESC-1042",
+    "completed": false,
+    "effectiveness": "unconfirmed",
+    "escalation_types": {},
+    "failure_class": "RepeatedGateLoop",
+    "failure_message": "read_practice_record hit PolicyGate 3 times. Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+    "impact": null,
+    "incident_state": "Engage",
+    "kedb": [],
+    "known_error": null,
+    "priority": null,
+    "problem_state": "investigation",
+    "step_cap": 40,
+    "urgency": null,
+    "write_states": []
+  },
+  "recorded_on": "2026-11-28",
+  "run_id": "ESC-1042-happy",
+  "sample": true,
+  "steps": [
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {},
+            "id": "call_76be228d6b214f219cf5cff0",
+            "name": "read_case_evidence"
+          }
+        ]
+      },
+      "cost_usd": 0.000179,
+      "decision": {
+        "alternatives": [],
+        "reason": "Inspect current case evidence to determine next steps in escalation practice.",
+        "relied_on": "model text",
+        "tool": "read_case_evidence"
+      },
+      "failure_class": null,
+      "index": 0,
+      "kind": "model",
+      "latency_s": 1.261748,
+      "name": "foundry",
+      "network": null,
+      "result": "",
+      "routing": {
+        "answered_by": "small",
+        "escalation_reason": null,
+        "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+        "models": {
+          "large": null,
+          "small": {
+            "completion_tokens": 276,
+            "cost_usd": 0.000179,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 2468
+          }
+        }
+      },
+      "tokens": 2744
+    },
+    {
+      "arguments": {},
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "Inspect current case evidence to determine next steps in escalation practice.",
+        "relied_on": "model text",
+        "tool": "read_case_evidence"
+      },
+      "failure_class": null,
+      "index": 1,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_case_evidence",
+      "network": null,
+      "result": "{\"sample\": true, \"case_id\": \"ESC-1042\", \"stage\": \"Engage\", \"evidence_ids\": [\"E1\", \"KB2-F1\", \"KB2-F2\", \"KB2-F3\"]}",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "tool_calls": [
+          {
+            "arguments": {
+              "record_id": "E1"
+            },
+            "id": "chatcmpl-tool-a6af7f838a276d71",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F1"
+            },
+            "id": "chatcmpl-tool-a5d7760bc6d0e115",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F2"
+            },
+            "id": "chatcmpl-tool-9e419e74a2229aea",
+            "name": "read_practice_record"
+          },
+          {
+            "arguments": {
+              "record_id": "KB2-F3"
+            },
+            "id": "chatcmpl-tool-985966612e7f315e",
+            "name": "read_practice_record"
+          }
+        ]
+      },
+      "cost_usd": 0.003225,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": null,
+      "index": 2,
+      "kind": "model",
+      "latency_s": 1.409292,
+      "name": "foundry",
+      "network": null,
+      "result": "read_practice_record,read_practice_record,read_practice_record,read_practice_record",
+      "routing": {
+        "answered_by": "large",
+        "escalation_reason": "missing_confidence",
+        "model_id": "zai-org/GLM-5.3",
+        "models": {
+          "large": {
+            "completion_tokens": 64,
+            "cost_usd": 0.003084,
+            "model_id": "zai-org/GLM-5.3",
+            "prompt_tokens": 2002
+          },
+          "small": {
+            "completion_tokens": 64,
+            "cost_usd": 0.000141,
+            "model_id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+            "prompt_tokens": 2555
+          }
+        }
+      },
+      "tokens": 4685
+    },
+    {
+      "arguments": {
+        "record_id": "E1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": "PolicyGate",
+      "index": 3,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "Practice record E1 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "KB2-F1"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": "PolicyGate",
+      "index": 4,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "Practice record KB2-F1 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "KB2-F2"
+      },
+      "cost_usd": 0,
+      "decision": {
+        "alternatives": [],
+        "reason": "The model named the tool and did not add a reason.",
+        "relied_on": "model text",
+        "tool": "read_practice_record"
+      },
+      "failure_class": "PolicyGate",
+      "index": 5,
+      "kind": "tool",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    },
+    {
+      "arguments": {
+        "record_id": "KB2-F2"
+      },
+      "cost_usd": 0,
+      "failure_class": "RepeatedGateLoop",
+      "index": 6,
+      "kind": "gate",
+      "latency_s": 0.0,
+      "name": "read_practice_record",
+      "network": null,
+      "result": "read_practice_record hit PolicyGate 3 times. Practice record KB2-F2 is not in the fictional evidence set. The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list.",
+      "tokens": 0
+    }
+  ],
+  "totals": {
+    "by_model": {
+      "nvidia/Nemotron-3.5-Lightning-30B-A3B": {
+        "completion_tokens": 340,
+        "cost_usd": 0.00032,
+        "prompt_tokens": 5023,
+        "tier": "small"
+      },
+      "zai-org/GLM-5.3": {
+        "completion_tokens": 64,
+        "cost_usd": 0.003084,
+        "prompt_tokens": 2002,
+        "tier": "large"
+      }
+    },
+    "completion_tokens": 404,
+    "cost_usd": 0.003404,
+    "latency_s": 2.67104,
+    "model_turns": 2,
+    "prompt_tokens": 7025
+  }
+}
