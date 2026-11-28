@@ -8,7 +8,7 @@ A runnable demo that follows a critical customer escalation from the first repor
 
 The demo replays a fictional assessment-template discard and a separate launch-picker lookalike. The evidence is synthetic, and a single browser session role-plays the people making decisions. The hosted replay keeps decisions in your browser tab and requires no account or API key.
 
-A second page replays a recorded agent trace; the agent isn't called in the visitor's browser; the interactive case walk is unchanged.
+A second page replays a recorded agent trace; the agent isn't called in the visitor's browser; the interactive case walk is unchanged. Each tool step on that trace shows the decision that selected it. When a maintainer has committed `traces/live/esc-1042-foundry.json`, the same page can also select that one recorded Foundry run. The case walk does not change.
 
 This repository is a verified escalation workflow whose next tool can now be chosen by a model, with approval-gated writes, crash-safe resume, and CI that scores the steps on a scripted model.
 
@@ -82,7 +82,13 @@ python3 agent_eval.py
 python3 -m agent --case ESC-1042 --model scripted --trace traces/esc-1042.json
 ```
 
-`agent_eval.py` scores scripted trajectories. The optional Foundry-compatible model command is documented in [agent harness](docs/agent-harness.md) and is not a CI job.
+`agent_eval.py` scores scripted trajectories, including a decision record on every tool step. The optional Foundry-compatible commands are documented in [agent harness](docs/agent-harness.md) and are not CI jobs. A routed maintainer run calls the small model first:
+
+```sh
+CRUSOE_API_KEY=... python3 -m agent --case ESC-1042 --model routed --trace traces/live/esc-1042-foundry.json
+```
+
+`CRUSOE_SMALL_MODEL` defaults to `nvidia/Nemotron-3.5-Lightning-30B-A3B` and `CRUSOE_LARGE_MODEL` to `zai-org/GLM-5.3`. The trace is marked `backend: foundry` and `live: true`, with the date, both model ids, and the price-card cost. The key is not written into the file. The [hosted demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) is the `dist/` tree from `build_demo.py`. The eval workflow builds and checks that tree. It does not publish it. Details are in [agent harness](docs/agent-harness.md).
 
 ## Prior work and license
 

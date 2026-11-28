@@ -11,19 +11,27 @@ from agent.failures import (
     EmptyCompletion,
     FoundryAuthFailed,
     FoundryRateLimited,
+    FoundryRequestRejected,
     FoundryServerBusy,
     ModelNoToolCall,
     SecretInTrace,
     SkipIntake,
     UnknownTool,
 )
-from agent.loop import run_scripted
+from agent.loop import AgentLoop, run_scripted
 from agent.model import (
+    DEFAULT_LARGE_MODEL,
+    DEFAULT_SMALL_MODEL,
+    RoutedModel,
+    ScriptedModel,
     build_chat_payload,
     classify_http,
     parse_completion,
+    price_table,
     request_completion,
+    resolve_max_tokens,
 )
+from agent.score import missing_decision_records
 from agent.trace import assert_no_secrets, dumps_trace
 
 
@@ -111,6 +119,129 @@ class TrajectoryTests(unittest.TestCase):
                 trace = run_scripted("write_without_approval", checkpoint_path=Path(tmp) / "w.json")
         self.assertEqual(trace["backend"], "scripted")
         self.assertEqual(trace["outcome"]["failure_class"], "WriteBeforeApproval")
+
+
+def _one_step(small_calls, large_calls):
+    model = RoutedModel(ScriptedModel(small_calls), ScriptedModel(large_calls), backend="routed")
+    with tempfile.TemporaryDirectory() as tmp:
+        loop = AgentLoop(
+            model, case_id="ESC-1042", script_name="happy",
+            checkpoint_path=Path(tmp) / "route.json",
+        )
+        trace = loop.run(stop_after=1)
+    return trace, model
+
+
+class RoutingAndDecisionTests(unittest.TestCase):
+    def test_every_tool_step_has_a_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("happy", checkpoint_path=Path(tmp) / "happy.json")
+        self.assertEqual(missing_decision_records(trace), [])
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertIn("Fixture selects", tool["decision"]["reason"])
+        self.assertEqual(tool["decision"]["relied_on"], "scripted fixture")
+        del tool["decision"]
+        self.assertEqual(missing_decision_records(trace), ["MissingDecisionRecord"])
+
+    def test_small_model_is_kept_when_the_call_is_valid(self):
+        trace, model = _one_step(
+            [{
+                "name": "read_case_evidence",
+                "reason": "Read the case evidence before classifying.",
+                "alternatives": ["confirm_priority"],
+                "relied_on": "case evidence",
+                "confidence": 0.9,
+                "prompt_tokens": 1_000_000,
+                "completion_tokens": 0,
+            }],
+            [{"name": "close_case", "reason": "Should not run.", "relied_on": "none"}],
+        )
+        self.assertEqual(model.large.index, 0)
+        model_step = next(step for step in trace["steps"] if step["kind"] == "model")
+        self.assertEqual(model_step["routing"]["answered_by"], "small")
+        self.assertIsNone(model_step["routing"]["escalation_reason"])
+        self.assertEqual(model_step["routing"]["models"]["small"]["cost_usd"], 0.05)
+        self.assertIsNone(model_step["routing"]["models"]["large"])
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertEqual(tool["name"], "read_case_evidence")
+        self.assertEqual(tool["decision"]["alternatives"], ["confirm_priority"])
+
+    def test_empty_small_reply_escalates(self):
+        trace, model = _one_step(
+            [{"empty": True, "prompt_tokens": 10, "completion_tokens": 0}],
+            [{"name": "read_case_evidence", "reason": "Small reply was empty.", "relied_on": "case evidence"}],
+        )
+        self.assertEqual(model.large.index, 1)
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "EmptyCompletion")
+        self.assertEqual(routing["answered_by"], "large")
+
+    def test_unknown_tool_escalates(self):
+        trace, _model = _one_step(
+            [{"name": "not_a_tool", "reason": "Guessed.", "relied_on": "none", "confidence": 0.95}],
+            [{"name": "read_case_evidence", "reason": "Use a registered tool.", "relied_on": "tool registry"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "UnknownTool")
+        names = [step["name"] for step in trace["steps"] if step["kind"] == "tool"]
+        self.assertEqual(names, ["read_case_evidence"])
+
+    def test_schema_failure_and_low_confidence_escalate(self):
+        schema_trace, _model = _one_step(
+            [{"name": "classify_priority", "arguments": {"impact": "high"}, "reason": "Bad types.", "relied_on": "none", "confidence": 0.99}],
+            [{"name": "read_case_evidence", "reason": "Schema failed on the small model.", "relied_on": "priority schema"}],
+        )
+        schema_routing = next(step for step in schema_trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(schema_routing["escalation_reason"], "schema_validation")
+        low_trace, _model = _one_step(
+            [{"name": "read_case_evidence", "reason": "Unsure.", "relied_on": "case evidence", "confidence": 0.2}],
+            [{"name": "read_case_evidence", "reason": "Small confidence was below the threshold.", "relied_on": "case evidence", "confidence": 0.8}],
+        )
+        low_routing = next(step for step in low_trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(low_routing["escalation_reason"], "low_confidence")
+        self.assertEqual(low_routing["answered_by"], "large")
+
+    def test_text_without_a_tool_escalates(self):
+        trace, _model = _one_step(
+            [{"text_only": True, "text": "I need another look.\nconfidence: 0.4"}],
+            [{"name": "read_case_evidence", "reason": "The small model named no tool.", "relied_on": "case evidence"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "ModelNoToolCall")
+
+    def test_price_defaults_and_payload_budget(self):
+        keys = [
+            "CRUSOE_SMALL_PRICE_IN", "CRUSOE_SMALL_PRICE_OUT",
+            "CRUSOE_LARGE_PRICE_IN", "CRUSOE_LARGE_PRICE_OUT", "CRUSOE_MAX_TOKENS",
+        ]
+        with patch.dict(os.environ, {key: "" for key in keys}, clear=False):
+            for key in keys:
+                os.environ.pop(key, None)
+            table = price_table()
+            self.assertEqual(table["small"], {"in": 0.05, "out": 0.20})
+            self.assertEqual(table["large"], {"in": 1.40, "out": 4.40})
+            self.assertGreaterEqual(resolve_max_tokens(), 4000)
+            payload = build_chat_payload([], [], DEFAULT_SMALL_MODEL)
+        self.assertGreaterEqual(payload["max_tokens"], 4000)
+        self.assertEqual(payload["reasoning_effort"], "low")
+        self.assertEqual(DEFAULT_LARGE_MODEL, "zai-org/GLM-5.3")
+        self.assertNotIn("CRUSOE_API_KEY", json.dumps(payload))
+
+    def test_routed_command_refuses_in_ci(self):
+        from agent.__main__ import main
+        with patch.dict(os.environ, {"CI": "true", "CRUSOE_API_KEY": "not-a-real-key"}, clear=False):
+            with self.assertRaises(FoundryRequestRejected):
+                main(["--case", "ESC-1042", "--model", "routed", "--trace", "traces/live/esc-1042-foundry.json"])
+
+    def test_trace_page_labels_an_optional_foundry_run(self):
+        page = Path("web/agent-trace.html").read_text(encoding="utf-8")
+        self.assertIn("Recorded run on Crusoe Foundry", page)
+        self.assertIn("agent-trace-live.json", page)
+        self.assertIn("decision.reason", page)
+        demo = Path("build_demo.py").read_text(encoding="utf-8")
+        self.assertIn("esc-1042-foundry.json", demo)
+        self.assertIn("agent-trace-live.json", demo)
+        self.assertNotIn("OpenAICompatModel(", demo)
 
 
 if __name__ == "__main__":

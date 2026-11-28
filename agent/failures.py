@@ -65,6 +65,10 @@ class SecretInTrace(AgentFailure):
     pass
 
 
+class MissingDecisionRecord(AgentFailure):
+    """A tool step was stored without the decision that selected it."""
+
+
 class WriteBeforeApproval(AgentFailure):
     pass
 
@@ -106,6 +110,7 @@ HARD_STOPS = (
     CostBudgetExceeded,
     ResumeStateCorrupt,
     SecretInTrace,
+    MissingDecisionRecord,
     WriteBeforeApproval,
     EffectivenessUnconfirmed,
     CloseBeforeVerification,

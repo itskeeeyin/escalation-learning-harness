@@ -394,12 +394,42 @@ def openai_tools():
     ]
 
 
+def arguments_valid(parameters, arguments):
+    """Check a tool call against the subset of JSON Schema the registry emits."""
+    if not isinstance(arguments, dict) or not isinstance(parameters, dict):
+        return False
+    properties = parameters.get("properties") or {}
+    if parameters.get("additionalProperties") is False and set(arguments) - set(properties):
+        return False
+    for name in parameters.get("required") or []:
+        if name not in arguments:
+            return False
+    for name, value in arguments.items():
+        spec = properties.get(name)
+        if not spec:
+            continue
+        kind = spec.get("type")
+        if kind == "string" and not isinstance(value, str):
+            return False
+        if kind == "integer" and (isinstance(value, bool) or not isinstance(value, int)):
+            return False
+        if kind == "boolean" and not isinstance(value, bool):
+            return False
+        if "enum" in spec and value not in spec["enum"]:
+            return False
+    return True
+
+
 class Registry:
     def __init__(self):
         self._tools = {spec["name"]: spec for spec in tool_specs()}
 
     def schemas(self):
         return openai_tools()
+
+    def parameters(self, name):
+        spec = self._tools.get(name)
+        return None if spec is None else spec["parameters"]
 
     def call(self, executor, name, arguments):
         spec = self._tools.get(name)

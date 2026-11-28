@@ -24,6 +24,18 @@ Support and Engineering handoffs on the happy path are functional. The executive
 
 Other named stops include `SkipIntake`, `WrongCaseType`, `ModelNoToolCall`, `UnknownTool`, `EffectivenessUnconfirmed`, `StepBudgetExceeded`, and `CostBudgetExceeded`. Policy gates are stored on the trace. Hard gates stop the run.
 
+## Decision records
+
+Each model step stores a `decision` block: the tool it chose, a short reason, the alternatives it ruled out, and the gate or evidence it relied on. The following tool step copies that block. On a scripted run the reason, alternatives, and relied-on text come from the fixture (a one-line default when the fixture omits them). On a model reply they are read from the text lines `reason:`, `alternatives:`, and `relied_on:`. The system prompt asks for those lines and for `confidence:` between 0 and 1.
+
+`missing_decision_records` fails a trajectory with `MissingDecisionRecord` when any tool step lacks that block. `web/agent-trace.html` shows the decision under the step.
+
+## Small-first routing
+
+`RoutedModel` wraps a small model and a large model. It calls the small model first. It calls the large model for that step when the small reply is empty (`EmptyCompletion`), has no tool call (`ModelNoToolCall`), names a tool that is not in the registry (`UnknownTool`), fails the registry schema (`schema_validation`), or reports `confidence` below `CRUSOE_CONFIDENCE_THRESHOLD` (default 0.5). The step records `answered_by`, `escalation_reason`, and tokens and cost for each model that ran. CI constructs this with two `ScriptedModel` fixtures. It does not construct the Foundry client.
+
+Prices are USD per 1M tokens from the Crusoe price card at https://crusoe.ai/cloud/pricing on 2026-11-28: small $0.05 in / $0.20 out, large $1.40 in / $4.40 out. Override them with `CRUSOE_SMALL_PRICE_IN`, `CRUSOE_SMALL_PRICE_OUT`, `CRUSOE_LARGE_PRICE_IN`, and `CRUSOE_LARGE_PRICE_OUT`. Requests use `max_tokens` of at least 4000 (`CRUSOE_MAX_TOKENS`, values under 4000 are raised to 4000) and `reasoning_effort` `low`. A 1500-token cap produced empty replies from the small model in an earlier benchmark at https://github.com/itskeeeyin/crusoe-escalation-lab/tree/main/routing-benchmark.
+
 ```sh
 python3 -m agent --case ESC-1042 --model scripted --trace traces/esc-1042.json
 python3 agent_eval.py --report /tmp/agent-scorecard.json
@@ -35,9 +47,22 @@ This command is not a CI job. The demo build does not construct the client. Set 
 
 ```sh
 CRUSOE_API_KEY=... CRUSOE_MODEL=... python3 -m agent --case ESC-1042 --model foundry --trace traces/esc-1042.json
+CRUSOE_API_KEY=... python3 -m agent --case ESC-1042 --model routed --trace traces/live/esc-1042-foundry.json
 ```
 
-`CRUSOE_BASE_URL` defaults to `https://api.inference.crusoecloud.com/v1`. The client POSTs to `/chat/completions`. Missing key is `FoundryKeyMissing`. HTTP 401 or 403 is `FoundryAuthFailed`. HTTP 429 is `FoundryRateLimited`. HTTP 5xx is `FoundryServerBusy`. Other HTTP errors are `FoundryRequestRejected`. An empty body is `EmptyCompletion`. Retries on 429 and 5xx are recorded as `ModelRetry` and use delays of 0.5s, 1s, and 2s.
+The routed command writes a trace with `backend` `foundry`, `live` true, `recorded_on` set to the date, `models.small` and `models.large`, and the token cost from the price card. `dumps_trace` runs the `SecretInTrace` check before the file is written. The key, the `Authorization` header, and environment values are not fields on the trace.
+
+`CRUSOE_SMALL_MODEL` defaults to `nvidia/Nemotron-3.5-Lightning-30B-A3B`. `CRUSOE_LARGE_MODEL` defaults to `zai-org/GLM-5.3`. `CRUSOE_BASE_URL` defaults to `https://api.inference.crusoecloud.com/v1`. The client POSTs to `/chat/completions`. Missing key is `FoundryKeyMissing`. HTTP 401 or 403 is `FoundryAuthFailed`. HTTP 429 is `FoundryRateLimited`. HTTP 5xx is `FoundryServerBusy`. Other HTTP errors are `FoundryRequestRejected`. An empty body is `EmptyCompletion`. Retries on 429 and 5xx are recorded as `ModelRetry` and use delays of 0.5s, 1s, and 2s. `CI=true` refuses both `--model foundry` and `--model routed` before a client is constructed.
+
+A file at `traces/live/esc-1042-foundry.json` is optional. `build_demo.py` copies it to `dist/agent-trace-live.json` when it is present. The trace page then offers **Recorded run on Crusoe Foundry** beside the scripted replay and labels it as one recorded run on fictional data. Without that file the page still loads the scripted trace.
+
+## Hosted demo
+
+The public page is [https://escalation-learning-harness.insightfulfeast.chatgpt.site/](https://escalation-learning-harness.insightfulfeast.chatgpt.site/). It is the static tree from `python3 build_demo.py`, which writes gitignored `dist/`.
+
+`build_demo.py` copies `web/` and rewrites asset links for a directory host. The case page uses `hosted/replay.mjs` against `dist/case.json`, the reachable states of `Harness`, instead of `serve.py`. It also writes `dist/integrations.json`, `dist/agent-trace.json` from `run_scripted("happy")`, and `dist/agent-trace-live.json` only when `traces/live/esc-1042-foundry.json` is in the tree.
+
+[`.github/workflows/evals.yml`](../.github/workflows/evals.yml) runs that build on every push and pull request, then `node test_hosted.mjs` compares `dist/case.json` with the workflow scorecard. That workflow does not upload `dist/`. The repository has no other workflow, and GitHub Pages is not the publisher. Serving `dist/` at the hostname above is a separate static publish of that build output. The interactive case walk stays the reviewer replay. The agent trace page only replays JSON that the build copied.
 
 ## Checkpoint
 

@@ -6,6 +6,7 @@ trace so a later step can choose a different tool.
 """
 
 import json
+from datetime import date
 from pathlib import Path
 
 from integrations.base import WriteProposal
@@ -28,7 +29,9 @@ from agent.trace import add_step, dumps_trace, new_trace, redact_messages
 SYSTEM = (
     "You are running a fictional escalation practice case. "
     "Choose the next tool. Sample records are labeled sample true. "
-    "Do not invent customers, and do not send writes before they are approved."
+    "Do not invent customers, and do not send writes before they are approved. "
+    "With the tool call, include lines 'reason:', 'alternatives:' (comma-separated tools you ruled out), "
+    "'relied_on:' (the gate or evidence), and 'confidence:' as a number from 0 to 1."
 )
 
 
@@ -93,7 +96,18 @@ class AgentLoop:
         self.registry = Registry()
         self.executor = ToolExecutor()
         self.run_id = f"{case_id}-{script_name}"
-        self.trace = new_trace(self.run_id, case_id, model.name)
+        models = None
+        recorded_on = None
+        if getattr(model, "live", False):
+            models = {
+                "small": getattr(model, "small_model_id", None),
+                "large": getattr(model, "large_model_id", None),
+            }
+            recorded_on = date.today().isoformat()
+        self.trace = new_trace(
+            self.run_id, case_id, model.name, live=getattr(model, "live", False),
+            models=models, recorded_on=recorded_on,
+        )
         self.messages = [{"role": "system", "content": SYSTEM}]
         self.completed = False
 
@@ -190,12 +204,14 @@ class AgentLoop:
             self.trace["totals"]["completion_tokens"] += turn.completion_tokens
             self.trace["totals"]["cost_usd"] = round(self.trace["totals"]["cost_usd"] + turn.cost_usd, 6)
             self.trace["totals"]["latency_s"] = round(self.trace["totals"]["latency_s"] + turn.latency_s, 6)
+            _add_model_usage(self.trace, turn.routing)
             add_step(
                 self.trace, kind="model", name=self.model.name,
                 arguments={"tool_calls": [call.as_dict() for call in turn.tool_calls]},
                 result=turn.text or ",".join(call.name for call in turn.tool_calls),
                 tokens=turn.prompt_tokens + turn.completion_tokens,
                 cost_usd=turn.cost_usd, latency_s=turn.latency_s,
+                decision=turn.decision, routing=turn.routing,
             )
             if self.trace["totals"]["cost_usd"] > self.cost_budget:
                 failure = CostBudgetExceeded(
@@ -222,6 +238,7 @@ class AgentLoop:
                         self.trace, kind="gate" if isinstance(exc, HARD_STOPS) else "tool",
                         name=call.name, arguments=call.arguments, result=str(exc),
                         failure_class=exc.failure_class,
+                        decision=_tool_decision(turn.decision, call.name),
                     )
                     self.messages.append({"role": "tool", "name": call.name, "content": str(exc)})
                     if isinstance(exc, (PolicyGate, UnknownTool)):
@@ -231,6 +248,7 @@ class AgentLoop:
                 add_step(
                     self.trace, kind="tool", name=call.name, arguments=call.arguments,
                     result=result, network=network,
+                    decision=_tool_decision(turn.decision, call.name),
                 )
                 self.messages.append({"role": "tool", "name": call.name, "content": result})
                 if call.name == "complete_run":
@@ -257,6 +275,30 @@ def run_scripted(script_name, *, checkpoint_path=None, resume=False, stop_after=
             loop.trace["outcome"] = build_outcome(loop.executor, completed=False, failure=exc)
             return loop.trace
     return loop.run(stop_after=stop_after)
+
+
+def _tool_decision(decision, tool):
+    if not decision:
+        return None
+    copied = dict(decision)
+    copied["tool"] = tool
+    return copied
+
+
+def _add_model_usage(trace, routing):
+    if not routing:
+        return
+    bucket = trace["totals"].setdefault("by_model", {})
+    for tier in ("small", "large"):
+        row = (routing.get("models") or {}).get(tier)
+        if not row:
+            continue
+        slot = bucket.setdefault(row["model_id"], {
+            "tier": tier, "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0,
+        })
+        slot["prompt_tokens"] += row["prompt_tokens"]
+        slot["completion_tokens"] += row["completion_tokens"]
+        slot["cost_usd"] = round(slot["cost_usd"] + row["cost_usd"], 6)
 
 
 def write_trace(trace, path):
