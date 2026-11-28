@@ -98,7 +98,7 @@ class PolicyGate(AgentFailure):
 
 
 class RepeatedGateLoop(AgentFailure):
-    """The same tool hit the same gate three times."""
+    """The same tool hit the same gate on three consecutive model turns."""
 
 
 # Stops the run. PolicyGate and UnknownTool are written on the trace and the loop continues.

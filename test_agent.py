@@ -354,6 +354,113 @@ class RoutingAndDecisionTests(unittest.TestCase):
         self.assertIn("load_recovery_evidence", gates[0]["result"])
         self.assertIn("approve_draft", gates[0]["result"])
 
+    def test_parallel_gate_burst_counts_as_one_turn(self):
+        bad_ids = ("E1", "KB2-F1", "KB2-F2", "KB2-F3")
+        calls = [
+            ToolCall("read_practice_record", {"record_id": record_id}, f"burst-{index}")
+            for index, record_id in enumerate(bad_ids, start=1)
+        ]
+        burst = ModelTurn(
+            tool_calls=calls, text="", prompt_tokens=0, completion_tokens=0,
+            cost_usd=0.0, latency_s=0.0,
+            decision={"tool": "read_practice_record", "reason": "Read four rows.", "alternatives": [], "relied_on": "fixture"},
+        )
+        empty = ModelTurn(
+            tool_calls=[], text="No further call.", prompt_tokens=0, completion_tokens=0,
+            cost_usd=0.0, latency_s=0.0,
+        )
+
+        class BurstModel:
+            name = "burst"
+
+            def __init__(self):
+                self.index = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.index += 1
+                return burst if self.index == 1 else empty
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                BurstModel(), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "burst.json",
+            )
+            trace = loop.run()
+        self.assertNotEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        tool_messages = [message for message in loop.messages if message["role"] == "tool"]
+        self.assertEqual(len(tool_messages), 4)
+        self.assertEqual(
+            [step["failure_class"] for step in trace["steps"] if step["name"] == "read_practice_record"],
+            ["PolicyGate"] * 4,
+        )
+        self.assertIn("P2", tool_messages[0]["content"])
+        self.assertIn("KB2-F1", tool_messages[1]["content"])
+
+    def test_three_consecutive_turns_of_the_same_gate_stop(self):
+        one = ModelTurn(
+            tool_calls=[ToolCall("read_practice_record", {"record_id": "E1"}, "again")],
+            text="", prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+            decision={"tool": "read_practice_record", "reason": "Try E1.", "alternatives": [], "relied_on": "fixture"},
+        )
+
+        class RepeatModel:
+            name = "repeat"
+
+            def __init__(self):
+                self.index = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.index += 1
+                return one
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                RepeatModel(), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "streak.json",
+            )
+            trace = loop.run()
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        self.assertEqual(len([message for message in loop.messages if message["role"] == "tool"]), 3)
+        self.assertEqual(loop.model.index, 3)
+        policy = [step for step in trace["steps"] if step.get("failure_class") == "PolicyGate"]
+        repeat = [step for step in trace["steps"] if step.get("failure_class") == "RepeatedGateLoop"]
+        self.assertEqual(len(policy), 3)
+        self.assertEqual(len(repeat), 1)
+        self.assertGreater(trace["steps"].index(repeat[0]), trace["steps"].index(policy[-1]))
+
+    def test_practice_record_ids_are_enumerated(self):
+        from agent.tools import PRACTICE_RECORD_IDS, Registry, arguments_valid
+        registry = Registry()
+        function = next(
+            tool["function"] for tool in registry.schemas()
+            if tool["function"]["name"] == "read_practice_record"
+        )
+        enum = function["parameters"]["properties"]["record_id"]["enum"]
+        self.assertEqual(tuple(enum), PRACTICE_RECORD_IDS)
+        self.assertIn("P2", enum)
+        self.assertNotIn("E1", enum)
+        self.assertNotIn("KB2-F1", enum)
+        self.assertIn("not a case evidence id", function["description"])
+        self.assertFalse(arguments_valid(function["parameters"], {"record_id": "E1"}))
+        verify = next(
+            tool["function"] for tool in registry.schemas()
+            if tool["function"]["name"] == "verify_change"
+        )
+        self.assertEqual(
+            verify["parameters"]["properties"]["action_id"]["enum"],
+            ["ENG", "PROD", "SUP", "CS", "DOC", "OPS", "EXEC"],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                ScriptedModel([{"name": "read_case_evidence"}]),
+                case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "ids.json",
+            )
+            loop.run(stop_after=1)
+        listed = json.loads(next(message["content"] for message in loop.messages if message["role"] == "tool"))
+        self.assertEqual(listed["practice_record_ids"], list(PRACTICE_RECORD_IDS))
+        self.assertIn("evidence_ids", listed)
+
 
 if __name__ == "__main__":
     unittest.main()

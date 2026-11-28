@@ -35,6 +35,7 @@ KEDB_ID = "KEDB-1042"
 FUNCTIONAL = {"support": "functional", "engineering": "functional"}
 HIERARCHICAL = {"executive": "hierarchical"}
 PUBLISHED_STEP_CAP = 40
+PRACTICE_RECORD_IDS = tuple(sorted(DATA["evidence"]))
 
 
 def _schema(properties, required):
@@ -127,6 +128,7 @@ class ToolExecutor:
             "case_id": view["case_id"],
             "stage": view["stage"],
             "evidence_ids": sorted(view["evidence"]),
+            "practice_record_ids": list(PRACTICE_RECORD_IDS),
         })
 
     def classify_priority(self, arguments):
@@ -161,9 +163,12 @@ class ToolExecutor:
     def read_practice_record(self, arguments):
         record_id = arguments["record_id"]
         if record_id not in DATA["evidence"]:
+            valid = ", ".join(PRACTICE_RECORD_IDS)
             raise PolicyGate(
-                f"Practice record {record_id} is not in the fictional evidence set. "
-                "The evidence id is missing. Call read_case_evidence, then read_practice_record with an id from that list."
+                f"Practice record {record_id} is not a practice-record id. "
+                f"Valid practice-record ids are: {valid}. "
+                "Those ids are not case evidence ids such as E1 or KB2-F1. "
+                "Call read_case_evidence to see the evidence ids visible on the case and the practice-record ids."
             )
         return json.dumps({"sample": True, "id": record_id, "record": DATA["evidence"][record_id]})
 
@@ -360,9 +365,20 @@ def tool_specs():
         ), ToolExecutor.classify_priority),
         _spec("match_recurrence", "Match confirmed draft-discard history and exclude non-matches.", empty, ToolExecutor.match_recurrence),
         _spec("match_known_error", "Match the draft-discard known error. The lookalike does not get a KEDB entry.", empty, ToolExecutor.match_known_error),
-        _spec("read_practice_record", "Read one fictional evidence row by id.", _schema(
-            {"record_id": _string("Evidence id such as E2 or P2.")}, ["record_id"],
-        ), ToolExecutor.read_practice_record),
+        _spec(
+            "read_practice_record",
+            "Read one fictional practice-record row. "
+            "record_id is a practice-record id from the scenario fixture, such as P2 or R1. "
+            "It is not a case evidence id such as E1 or KB2-F1.",
+            _schema(
+                {"record_id": _string(
+                    "Practice-record id from the fictional scenario, not a case evidence id.",
+                    PRACTICE_RECORD_IDS,
+                )},
+                ["record_id"],
+            ),
+            ToolExecutor.read_practice_record,
+        ),
         _spec("record_intake", "Record intake for ESC-1042. Required before confirm_priority.", empty, ToolExecutor.record_intake),
         _spec("confirm_priority", "Confirm the classified priority through the harness.", empty, ToolExecutor.confirm_priority),
         _spec("approve_draft", "Approve the current customer draft version.", empty, ToolExecutor.approve_draft),

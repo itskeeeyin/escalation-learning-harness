@@ -35,7 +35,8 @@ SYSTEM = (
     "Put them in the message as 'reason: ...' and 'confidence: 0.8', "
     "or pass optional tool arguments named reason and confidence. "
     "Those two arguments are removed before the tool runs. "
-    "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence)."
+    "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
+    "Make one tool call per turn unless the calls are independent reads."
 )
 
 
@@ -137,6 +138,7 @@ class AgentLoop:
         )
         self.messages = [{"role": "system", "content": SYSTEM}]
         self.completed = False
+        self.gate_streak = {}
 
     def resume(self):
         if self.checkpoint_path is None or not self.checkpoint_path.exists():
@@ -253,6 +255,7 @@ class AgentLoop:
                 return self.finish(completed=False, failure=failure)
 
             self.messages.append(assistant_wire(turn))
+            turn_hits = set()
             for call in turn.tool_calls:
                 try:
                     result = self.registry.call(self.executor, call.name, call.arguments)
@@ -265,19 +268,7 @@ class AgentLoop:
                     )
                     self.messages.append(tool_wire(call, str(exc)))
                     if isinstance(exc, (PolicyGate, UnknownTool)):
-                        repeats = sum(
-                            1 for step in self.trace["steps"]
-                            if step.get("name") == call.name and step.get("failure_class") == exc.failure_class
-                        )
-                        if repeats >= 3:
-                            failure = RepeatedGateLoop(
-                                f"{call.name} hit {exc.failure_class} 3 times. {exc}"
-                            )
-                            add_step(
-                                self.trace, kind="gate", name=call.name, arguments=call.arguments,
-                                result=str(failure), failure_class=failure.failure_class,
-                            )
-                            return self.finish(completed=False, failure=failure)
+                        turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)
                 network = False if call.name == "execute_write" else None
@@ -289,6 +280,17 @@ class AgentLoop:
                 self.messages.append(tool_wire(call, result))
                 if call.name == "complete_run":
                     return self.finish(completed=True)
+            tripped = _advance_gate_streak(self.gate_streak, turn_hits)
+            if tripped is not None:
+                name, failure_class = tripped
+                failure = RepeatedGateLoop(
+                    f"{name} hit {failure_class} on 3 consecutive model turns."
+                )
+                add_step(
+                    self.trace, kind="gate", name=name, result=str(failure),
+                    failure_class=failure.failure_class,
+                )
+                return self.finish(completed=False, failure=failure)
             self.checkpoint()
         return self.trace
 
@@ -311,6 +313,19 @@ def run_scripted(script_name, *, checkpoint_path=None, resume=False, stop_after=
             loop.trace["outcome"] = build_outcome(loop.executor, completed=False, failure=exc)
             return loop.trace
     return loop.run(stop_after=stop_after)
+
+
+def _advance_gate_streak(streak, turn_hits):
+    """Count one hit per tool and gate per model turn. Return the pair that reached 3."""
+    tripped = None
+    for key in list(streak):
+        if key not in turn_hits:
+            streak[key] = 0
+    for key in turn_hits:
+        streak[key] = streak.get(key, 0) + 1
+        if streak[key] >= 3 and tripped is None:
+            tripped = key
+    return tripped
 
 
 def _tool_decision(decision, tool):
