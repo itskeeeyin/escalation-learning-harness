@@ -119,6 +119,9 @@ def build():
     trace["outcome"]["trajectory_failures"] = failures
     trace["outcome"]["trajectory_score"] = "passed" if not failures else "failed"
     (dist / "agent-trace.json").write_text(json.dumps(trace), encoding="utf-8")
+    live = ROOT / "traces" / "live" / "esc-1042-foundry.json"
+    if live.is_file():
+        (dist / "agent-trace-live.json").write_bytes(live.read_bytes())
     (dist / "integrations.json").write_text(
         json.dumps(cross_tool_replay(DATA["actions"])), encoding="utf-8"
     )

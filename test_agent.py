@@ -11,19 +11,30 @@ from agent.failures import (
     EmptyCompletion,
     FoundryAuthFailed,
     FoundryRateLimited,
+    FoundryRequestRejected,
     FoundryServerBusy,
     ModelNoToolCall,
     SecretInTrace,
     SkipIntake,
     UnknownTool,
 )
-from agent.loop import run_scripted
+from agent.loop import AgentLoop, run_scripted
 from agent.model import (
+    DEFAULT_LARGE_MODEL,
+    DEFAULT_SMALL_MODEL,
+    ModelTurn,
+    OpenAICompatModel,
+    RoutedModel,
+    ScriptedModel,
+    ToolCall,
     build_chat_payload,
     classify_http,
     parse_completion,
+    price_table,
     request_completion,
+    resolve_max_tokens,
 )
+from agent.score import missing_decision_records
 from agent.trace import assert_no_secrets, dumps_trace
 
 
@@ -111,6 +122,344 @@ class TrajectoryTests(unittest.TestCase):
                 trace = run_scripted("write_without_approval", checkpoint_path=Path(tmp) / "w.json")
         self.assertEqual(trace["backend"], "scripted")
         self.assertEqual(trace["outcome"]["failure_class"], "WriteBeforeApproval")
+
+
+def _one_step(small_calls, large_calls):
+    model = RoutedModel(ScriptedModel(small_calls), ScriptedModel(large_calls), backend="routed")
+    with tempfile.TemporaryDirectory() as tmp:
+        loop = AgentLoop(
+            model, case_id="ESC-1042", script_name="happy",
+            checkpoint_path=Path(tmp) / "route.json",
+        )
+        trace = loop.run(stop_after=1)
+    return trace, model
+
+
+class RoutingAndDecisionTests(unittest.TestCase):
+    def test_every_tool_step_has_a_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted("happy", checkpoint_path=Path(tmp) / "happy.json")
+        self.assertEqual(missing_decision_records(trace), [])
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertIn("Fixture selects", tool["decision"]["reason"])
+        self.assertEqual(tool["decision"]["relied_on"], "scripted fixture")
+        del tool["decision"]
+        self.assertEqual(missing_decision_records(trace), ["MissingDecisionRecord"])
+
+    def test_small_model_is_kept_when_the_call_is_valid(self):
+        trace, model = _one_step(
+            [{
+                "name": "read_case_evidence",
+                "reason": "Read the case evidence before classifying.",
+                "alternatives": ["confirm_priority"],
+                "relied_on": "case evidence",
+                "confidence": 0.9,
+                "prompt_tokens": 1_000_000,
+                "completion_tokens": 0,
+            }],
+            [{"name": "close_case", "reason": "Should not run.", "relied_on": "none"}],
+        )
+        self.assertEqual(model.large.index, 0)
+        model_step = next(step for step in trace["steps"] if step["kind"] == "model")
+        self.assertEqual(model_step["routing"]["answered_by"], "small")
+        self.assertIsNone(model_step["routing"]["escalation_reason"])
+        self.assertEqual(model_step["routing"]["models"]["small"]["cost_usd"], 0.05)
+        self.assertIsNone(model_step["routing"]["models"]["large"])
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertEqual(tool["name"], "read_case_evidence")
+        self.assertEqual(tool["decision"]["alternatives"], ["confirm_priority"])
+
+    def test_empty_small_reply_escalates(self):
+        trace, model = _one_step(
+            [{"empty": True, "prompt_tokens": 10, "completion_tokens": 0}],
+            [{"name": "read_case_evidence", "reason": "Small reply was empty.", "relied_on": "case evidence"}],
+        )
+        self.assertEqual(model.large.index, 1)
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "EmptyCompletion")
+        self.assertEqual(routing["answered_by"], "large")
+
+    def test_unknown_tool_escalates(self):
+        trace, _model = _one_step(
+            [{"name": "not_a_tool", "reason": "Guessed.", "relied_on": "none", "confidence": 0.95}],
+            [{"name": "read_case_evidence", "reason": "Use a registered tool.", "relied_on": "tool registry"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "UnknownTool")
+        names = [step["name"] for step in trace["steps"] if step["kind"] == "tool"]
+        self.assertEqual(names, ["read_case_evidence"])
+
+    def test_schema_failure_and_low_confidence_escalate(self):
+        schema_trace, _model = _one_step(
+            [{"name": "classify_priority", "arguments": {"impact": "high"}, "reason": "Bad types.", "relied_on": "none", "confidence": 0.99}],
+            [{"name": "read_case_evidence", "reason": "Schema failed on the small model.", "relied_on": "priority schema"}],
+        )
+        schema_routing = next(step for step in schema_trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(schema_routing["escalation_reason"], "schema_validation")
+        low_trace, _model = _one_step(
+            [{"name": "read_case_evidence", "reason": "Unsure.", "relied_on": "case evidence", "confidence": 0.2}],
+            [{"name": "read_case_evidence", "reason": "Small confidence was below the threshold.", "relied_on": "case evidence", "confidence": 0.8}],
+        )
+        low_routing = next(step for step in low_trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(low_routing["escalation_reason"], "low_confidence")
+        self.assertEqual(low_routing["answered_by"], "large")
+
+    def test_text_without_a_tool_escalates(self):
+        trace, _model = _one_step(
+            [{"text_only": True, "text": "I need another look.\nconfidence: 0.4"}],
+            [{"name": "read_case_evidence", "reason": "The small model named no tool.", "relied_on": "case evidence"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "ModelNoToolCall")
+
+    def test_price_defaults_and_payload_budget(self):
+        keys = [
+            "CRUSOE_SMALL_PRICE_IN", "CRUSOE_SMALL_PRICE_OUT",
+            "CRUSOE_LARGE_PRICE_IN", "CRUSOE_LARGE_PRICE_OUT", "CRUSOE_MAX_TOKENS",
+        ]
+        with patch.dict(os.environ, {key: "" for key in keys}, clear=False):
+            for key in keys:
+                os.environ.pop(key, None)
+            table = price_table()
+            self.assertEqual(table["small"], {"in": 0.05, "out": 0.20})
+            self.assertEqual(table["large"], {"in": 1.40, "out": 4.40})
+            self.assertGreaterEqual(resolve_max_tokens(), 4000)
+            payload = build_chat_payload([], [], DEFAULT_SMALL_MODEL)
+        self.assertGreaterEqual(payload["max_tokens"], 4000)
+        self.assertEqual(payload["reasoning_effort"], "low")
+        self.assertEqual(DEFAULT_LARGE_MODEL, "zai-org/GLM-5.3")
+        self.assertNotIn("CRUSOE_API_KEY", json.dumps(payload))
+
+    def test_routed_command_refuses_in_ci(self):
+        from agent.__main__ import main
+        with patch.dict(os.environ, {"CI": "true", "CRUSOE_API_KEY": "not-a-real-key"}, clear=False):
+            with self.assertRaises(FoundryRequestRejected):
+                main(["--case", "ESC-1042", "--model", "routed", "--trace", "traces/live/esc-1042-foundry.json"])
+
+    def test_trace_page_labels_an_optional_foundry_run(self):
+        page = Path("web/agent-trace.html").read_text(encoding="utf-8")
+        self.assertIn("Recorded run on Crusoe Foundry", page)
+        self.assertIn("agent-trace-live.json", page)
+        self.assertIn("decision.reason", page)
+        demo = Path("build_demo.py").read_text(encoding="utf-8")
+        self.assertIn("esc-1042-foundry.json", demo)
+        self.assertIn("agent-trace-live.json", demo)
+        self.assertNotIn("OpenAICompatModel(", demo)
+
+    def test_foundry_post_lives_on_the_client(self):
+        self.assertEqual(OpenAICompatModel._urllib_post.__qualname__, "OpenAICompatModel._urllib_post")
+        self.assertFalse(hasattr(RoutedModel, "_urllib_post"))
+
+    def test_three_turn_history_uses_openai_tool_messages(self):
+        calls = [
+            {"name": "read_case_evidence"},
+            {"name": "read_sample_records", "arguments": {"tool": "pagerduty"}},
+            {"name": "classify_priority", "arguments": {"impact": 2, "urgency": 1}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                ScriptedModel(calls), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "wire.json",
+            )
+            loop.run(stop_after=3)
+        self.assertEqual(len(loop.messages), 7)
+        self.assertEqual(loop.messages[0]["role"], "system")
+        expected = [
+            ("read_case_evidence", {}),
+            ("read_sample_records", {"tool": "pagerduty"}),
+            ("classify_priority", {"impact": 2, "urgency": 1}),
+        ]
+        for index, (name, arguments) in enumerate(expected, start=1):
+            assistant = loop.messages[index * 2 - 1]
+            tool = loop.messages[index * 2]
+            self.assertEqual(assistant, {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": f"scripted-{index}",
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "arguments": json.dumps(arguments, sort_keys=True),
+                    },
+                }],
+            })
+            self.assertEqual(tool["role"], "tool")
+            self.assertEqual(tool["tool_call_id"], f"scripted-{index}")
+            self.assertEqual(set(tool), {"role", "tool_call_id", "content"})
+            self.assertTrue(tool["content"])
+
+    def test_live_model_without_confidence_escalates(self):
+        class LiveStub:
+            name = "foundry"
+            model_id = "stub-small"
+
+            def complete(self, messages, tools, *, on_retry=None):
+                return ModelTurn(
+                    tool_calls=[ToolCall(
+                        "read_case_evidence",
+                        {"reason": "Read the visible evidence first.", "confidence": None},
+                        "live-1",
+                    )],
+                    text="", prompt_tokens=100, completion_tokens=10, cost_usd=0.0, latency_s=0.0,
+                )
+
+        large = ScriptedModel([{
+            "name": "read_case_evidence",
+            "reason": "The small model omitted confidence.",
+            "relied_on": "case evidence",
+            "confidence": 0.8,
+        }])
+        model = RoutedModel(LiveStub(), large, backend="routed")
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = AgentLoop(
+                model, case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "confidence.json",
+            ).run(stop_after=1)
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertEqual(routing["escalation_reason"], "missing_confidence")
+        self.assertEqual(routing["answered_by"], "large")
+        tool = next(step for step in trace["steps"] if step["kind"] == "tool")
+        self.assertEqual(tool["name"], "read_case_evidence")
+        self.assertNotIn("reason", tool["arguments"])
+        self.assertEqual(tool["decision"]["reason"], "The small model omitted confidence.")
+        from agent.model import absorb_decision_args
+        stripped = absorb_decision_args(ModelTurn(
+            tool_calls=[ToolCall("read_case_evidence", {"reason": "Read the visible evidence first.", "confidence": "0.2"}, "live-1")],
+            text="", prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+        ))
+        self.assertEqual(stripped.tool_calls[0].arguments, {})
+        self.assertEqual(stripped.decision["reason"], "Read the visible evidence first.")
+        self.assertEqual(stripped.confidence, 0.2)
+
+    def test_scripted_small_model_may_omit_confidence(self):
+        trace, model = _one_step(
+            [{"name": "read_case_evidence"}],
+            [{"name": "close_case", "reason": "unused", "relied_on": "none"}],
+        )
+        routing = next(step for step in trace["steps"] if step["kind"] == "model")["routing"]
+        self.assertIsNone(routing["escalation_reason"])
+        self.assertEqual(model.large.index, 0)
+
+    def test_same_gate_three_times_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = run_scripted(
+                "repeat-gate",
+                calls=[{"name": "confirm_recovery"}] * 3,
+                checkpoint_path=Path(tmp) / "gate.json",
+            )
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        gates = [step for step in trace["steps"] if step.get("failure_class") == "PolicyGate"]
+        self.assertEqual(len(gates), 3)
+        self.assertIn("load_recovery_evidence", gates[0]["result"])
+        self.assertIn("approve_draft", gates[0]["result"])
+
+    def test_parallel_gate_burst_counts_as_one_turn(self):
+        bad_ids = ("E1", "KB2-F1", "KB2-F2", "KB2-F3")
+        calls = [
+            ToolCall("read_practice_record", {"record_id": record_id}, f"burst-{index}")
+            for index, record_id in enumerate(bad_ids, start=1)
+        ]
+        burst = ModelTurn(
+            tool_calls=calls, text="", prompt_tokens=0, completion_tokens=0,
+            cost_usd=0.0, latency_s=0.0,
+            decision={"tool": "read_practice_record", "reason": "Read four rows.", "alternatives": [], "relied_on": "fixture"},
+        )
+        empty = ModelTurn(
+            tool_calls=[], text="No further call.", prompt_tokens=0, completion_tokens=0,
+            cost_usd=0.0, latency_s=0.0,
+        )
+
+        class BurstModel:
+            name = "burst"
+
+            def __init__(self):
+                self.index = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.index += 1
+                return burst if self.index == 1 else empty
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                BurstModel(), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "burst.json",
+            )
+            trace = loop.run()
+        self.assertNotEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        tool_messages = [message for message in loop.messages if message["role"] == "tool"]
+        self.assertEqual(len(tool_messages), 4)
+        self.assertEqual(
+            [step["failure_class"] for step in trace["steps"] if step["name"] == "read_practice_record"],
+            ["PolicyGate"] * 4,
+        )
+        self.assertIn("P2", tool_messages[0]["content"])
+        self.assertIn("KB2-F1", tool_messages[1]["content"])
+
+    def test_three_consecutive_turns_of_the_same_gate_stop(self):
+        one = ModelTurn(
+            tool_calls=[ToolCall("read_practice_record", {"record_id": "E1"}, "again")],
+            text="", prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_s=0.0,
+            decision={"tool": "read_practice_record", "reason": "Try E1.", "alternatives": [], "relied_on": "fixture"},
+        )
+
+        class RepeatModel:
+            name = "repeat"
+
+            def __init__(self):
+                self.index = 0
+
+            def complete(self, messages, tools, *, on_retry=None):
+                self.index += 1
+                return one
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                RepeatModel(), case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "streak.json",
+            )
+            trace = loop.run()
+        self.assertEqual(trace["outcome"]["failure_class"], "RepeatedGateLoop")
+        self.assertEqual(len([message for message in loop.messages if message["role"] == "tool"]), 3)
+        self.assertEqual(loop.model.index, 3)
+        policy = [step for step in trace["steps"] if step.get("failure_class") == "PolicyGate"]
+        repeat = [step for step in trace["steps"] if step.get("failure_class") == "RepeatedGateLoop"]
+        self.assertEqual(len(policy), 3)
+        self.assertEqual(len(repeat), 1)
+        self.assertGreater(trace["steps"].index(repeat[0]), trace["steps"].index(policy[-1]))
+
+    def test_practice_record_ids_are_enumerated(self):
+        from agent.tools import PRACTICE_RECORD_IDS, Registry, arguments_valid
+        registry = Registry()
+        function = next(
+            tool["function"] for tool in registry.schemas()
+            if tool["function"]["name"] == "read_practice_record"
+        )
+        enum = function["parameters"]["properties"]["record_id"]["enum"]
+        self.assertEqual(tuple(enum), PRACTICE_RECORD_IDS)
+        self.assertIn("P2", enum)
+        self.assertNotIn("E1", enum)
+        self.assertNotIn("KB2-F1", enum)
+        self.assertIn("not a case evidence id", function["description"])
+        self.assertFalse(arguments_valid(function["parameters"], {"record_id": "E1"}))
+        verify = next(
+            tool["function"] for tool in registry.schemas()
+            if tool["function"]["name"] == "verify_change"
+        )
+        self.assertEqual(
+            verify["parameters"]["properties"]["action_id"]["enum"],
+            ["ENG", "PROD", "SUP", "CS", "DOC", "OPS", "EXEC"],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            loop = AgentLoop(
+                ScriptedModel([{"name": "read_case_evidence"}]),
+                case_id="ESC-1042", script_name="happy",
+                checkpoint_path=Path(tmp) / "ids.json",
+            )
+            loop.run(stop_after=1)
+        listed = json.loads(next(message["content"] for message in loop.messages if message["role"] == "tool"))
+        self.assertEqual(listed["practice_record_ids"], list(PRACTICE_RECORD_IDS))
+        self.assertIn("evidence_ids", listed)
 
 
 if __name__ == "__main__":

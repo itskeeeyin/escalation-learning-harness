@@ -7,6 +7,7 @@ endpoint with the standard library. The maintainer command is the only caller.
 
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -22,6 +23,16 @@ from agent.failures import (
 
 DEFAULT_BASE_URL = "https://api.inference.crusoecloud.com/v1"
 DEFAULT_MODEL = "crusoe-model"
+DEFAULT_SMALL_MODEL = "nvidia/Nemotron-3.5-Lightning-30B-A3B"
+DEFAULT_LARGE_MODEL = "zai-org/GLM-5.3"
+# USD per 1M tokens. Source: https://crusoe.ai/cloud/pricing on 2026-11-28.
+DEFAULT_SMALL_PRICE_IN = 0.05
+DEFAULT_SMALL_PRICE_OUT = 0.20
+DEFAULT_LARGE_PRICE_IN = 1.40
+DEFAULT_LARGE_PRICE_OUT = 4.40
+DEFAULT_MAX_TOKENS = 4000
+DEFAULT_REASONING_EFFORT = "low"
+DEFAULT_CONFIDENCE_THRESHOLD = 0.5
 BACKOFF_SECONDS = (0.5, 1.0, 2.0)
 MAX_ATTEMPTS = 4
 
@@ -37,13 +48,19 @@ class ToolCall:
 
 
 class ModelTurn:
-    def __init__(self, *, tool_calls, text, prompt_tokens, completion_tokens, cost_usd, latency_s):
+    def __init__(
+        self, *, tool_calls, text, prompt_tokens, completion_tokens, cost_usd, latency_s,
+        decision=None, confidence=None, routing=None,
+    ):
         self.tool_calls = tool_calls
         self.text = text or ""
         self.prompt_tokens = prompt_tokens
         self.completion_tokens = completion_tokens
         self.cost_usd = cost_usd
         self.latency_s = latency_s
+        self.decision = decision
+        self.confidence = confidence
+        self.routing = routing
 
 
 class ScriptedModel:
@@ -55,19 +72,47 @@ class ScriptedModel:
         self.calls = list(calls)
         self.index = start
 
-    def complete(self, messages, tools):
+    def complete(self, messages, tools, *, on_retry=None):
         started = time.perf_counter()
         if self.index >= len(self.calls):
             return ModelTurn(
                 tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
                 cost_usd=0.0, latency_s=time.perf_counter() - started,
+                decision=decision_block(None, "", (), "scripted fixture"),
             )
         spec = self.calls[self.index]
         self.index += 1
-        call = ToolCall(spec["name"], spec.get("arguments") or {}, f"scripted-{self.index}")
+        if spec.get("empty"):
+            return ModelTurn(
+                tool_calls=[], text="", prompt_tokens=int(spec.get("prompt_tokens") or 0),
+                completion_tokens=int(spec.get("completion_tokens") or 0),
+                cost_usd=0.0, latency_s=time.perf_counter() - started,
+                decision=decision_block(None, spec.get("reason") or "", spec.get("alternatives") or [], spec.get("relied_on") or ""),
+                confidence=spec.get("confidence"),
+            )
+        text = spec.get("text") or ""
+        if spec.get("text_only"):
+            return ModelTurn(
+                tool_calls=[], text=text, prompt_tokens=int(spec.get("prompt_tokens") or 0),
+                completion_tokens=int(spec.get("completion_tokens") or 0),
+                cost_usd=0.0, latency_s=time.perf_counter() - started,
+                decision=decision_block(None, spec.get("reason") or text, spec.get("alternatives") or [], spec.get("relied_on") or "model text"),
+                confidence=spec.get("confidence"),
+            )
+        name = spec["name"]
+        call = ToolCall(name, spec.get("arguments") or {}, f"scripted-{self.index}")
         return ModelTurn(
-            tool_calls=[call], text="", prompt_tokens=0, completion_tokens=0,
+            tool_calls=[call], text=text,
+            prompt_tokens=int(spec.get("prompt_tokens") or 0),
+            completion_tokens=int(spec.get("completion_tokens") or 0),
             cost_usd=0.0, latency_s=time.perf_counter() - started,
+            decision=decision_block(
+                name,
+                spec.get("reason") or f"Fixture selects {name}.",
+                spec.get("alternatives") or [],
+                spec.get("relied_on") or "scripted fixture",
+            ),
+            confidence=spec.get("confidence"),
         )
 
 
@@ -126,8 +171,93 @@ def parse_completion(payload):
     }
 
 
-def build_chat_payload(messages, tools, model):
-    return {"model": model, "messages": messages, "tools": tools, "temperature": 0}
+def _env_float(name, default):
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return float(raw)
+
+
+def price_table():
+    """USD per 1M tokens. Defaults are the 2026-11-28 Crusoe price card; env overrides them."""
+    return {
+        "small": {
+            "in": _env_float("CRUSOE_SMALL_PRICE_IN", DEFAULT_SMALL_PRICE_IN),
+            "out": _env_float("CRUSOE_SMALL_PRICE_OUT", DEFAULT_SMALL_PRICE_OUT),
+        },
+        "large": {
+            "in": _env_float("CRUSOE_LARGE_PRICE_IN", DEFAULT_LARGE_PRICE_IN),
+            "out": _env_float("CRUSOE_LARGE_PRICE_OUT", DEFAULT_LARGE_PRICE_OUT),
+        },
+    }
+
+
+def token_cost(prompt_tokens, completion_tokens, price_in, price_out):
+    return (prompt_tokens / 1_000_000) * price_in + (completion_tokens / 1_000_000) * price_out
+
+
+def resolve_max_tokens():
+    raw = os.environ.get("CRUSOE_MAX_TOKENS")
+    if raw is None or raw.strip() == "":
+        return DEFAULT_MAX_TOKENS
+    value = int(raw)
+    if value < DEFAULT_MAX_TOKENS:
+        return DEFAULT_MAX_TOKENS
+    return value
+
+
+def confidence_threshold():
+    return _env_float("CRUSOE_CONFIDENCE_THRESHOLD", DEFAULT_CONFIDENCE_THRESHOLD)
+
+
+def decision_block(tool, reason, alternatives, relied_on):
+    return {
+        "tool": tool,
+        "reason": (reason or "").strip(),
+        "alternatives": list(alternatives or []),
+        "relied_on": (relied_on or "").strip(),
+    }
+
+
+def decision_from_text(text, tool):
+    """Read a short reason from model text. Fixture text is handled by ScriptedModel."""
+    reason, alternatives, relied_on = "", [], ""
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        lower = stripped.lower()
+        if lower.startswith("reason:"):
+            reason = stripped.split(":", 1)[1].strip()
+        elif lower.startswith("alternatives:"):
+            rest = stripped.split(":", 1)[1].strip()
+            alternatives = [part.strip() for part in rest.split(",") if part.strip()]
+        elif lower.startswith("relied_on:") or lower.startswith("relied on:"):
+            relied_on = stripped.split(":", 1)[1].strip()
+    if not reason:
+        sentence = " ".join((text or "").split())
+        reason = sentence[:180] if sentence else "The model named the tool and did not add a reason."
+    if not relied_on:
+        relied_on = "model text"
+    return decision_block(tool, reason, alternatives, relied_on)
+
+
+def parse_confidence(text, explicit=None):
+    if explicit is not None:
+        return float(explicit)
+    match = re.search(r"confidence\s*[:=]\s*(0(?:\.\d+)?|1(?:\.0+)?)", text or "", re.IGNORECASE)
+    if not match:
+        return None
+    return float(match.group(1))
+
+
+def build_chat_payload(messages, tools, model, *, max_tokens=None, reasoning_effort=None):
+    return {
+        "model": model,
+        "messages": messages,
+        "tools": tools,
+        "temperature": 0,
+        "max_tokens": DEFAULT_MAX_TOKENS if max_tokens is None else max_tokens,
+        "reasoning_effort": reasoning_effort or DEFAULT_REASONING_EFFORT,
+    }
 
 
 def request_completion(post, payload, *, sleep, on_retry):
@@ -177,11 +307,16 @@ class OpenAICompatModel:
         self._key = key
         self.base_url = (base_url or os.environ.get("CRUSOE_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.model_id = model or os.environ.get("CRUSOE_MODEL") or DEFAULT_MODEL
+        self.max_tokens = resolve_max_tokens()
+        self.reasoning_effort = os.environ.get("CRUSOE_REASONING_EFFORT") or DEFAULT_REASONING_EFFORT
         self._sleep = sleep
         self._post = post
 
     def complete(self, messages, tools, *, on_retry):
-        payload = build_chat_payload(messages, tools, self.model_id)
+        payload = build_chat_payload(
+            messages, tools, self.model_id,
+            max_tokens=self.max_tokens, reasoning_effort=self.reasoning_effort,
+        )
         started = time.perf_counter()
 
         def post(body):
@@ -191,15 +326,18 @@ class OpenAICompatModel:
 
         raw = request_completion(post, payload, sleep=self._sleep, on_retry=on_retry)
         parsed = parse_completion(raw)
-        cost = float((raw.get("usage") or {}).get("cost") or 0)
-        return ModelTurn(
+        tool = parsed["tool_calls"][0].name if parsed["tool_calls"] else None
+        turn = ModelTurn(
             tool_calls=parsed["tool_calls"],
             text=parsed["text"],
             prompt_tokens=parsed["prompt_tokens"],
             completion_tokens=parsed["completion_tokens"],
-            cost_usd=cost,
+            cost_usd=float((raw.get("usage") or {}).get("cost") or 0),
             latency_s=time.perf_counter() - started,
+            decision=decision_from_text(parsed["text"], tool),
+            confidence=parse_confidence(parsed["text"]),
         )
+        return absorb_decision_args(turn)
 
     def _urllib_post(self, payload):
         data = json.dumps(payload).encode()
@@ -222,3 +360,157 @@ class OpenAICompatModel:
             raise exc_type(http_failure_message(error.code)) from error
         except urllib.error.URLError as error:
             raise FoundryServerBusy("The model endpoint could not be reached.") from error
+
+
+def _usage_row(model_id, turn, tier, prices):
+    cost = token_cost(turn.prompt_tokens, turn.completion_tokens, prices[tier]["in"], prices[tier]["out"])
+    return {
+        "model_id": model_id,
+        "prompt_tokens": turn.prompt_tokens,
+        "completion_tokens": turn.completion_tokens,
+        "cost_usd": round(cost, 6),
+    }
+
+
+def _schema_for(tools, name):
+    for tool in tools or []:
+        function = tool.get("function") or {}
+        if function.get("name") == name:
+            return function.get("parameters") or {}
+    return None
+
+
+def _as_confidence(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        match = re.fullmatch(r"\s*(0(?:\.\d+)?|1(?:\.0+)?)\s*", value)
+        if match:
+            return float(match.group(1))
+    return None
+
+
+def absorb_decision_args(turn):
+    """Take optional reason and confidence off tool arguments before a tool runs."""
+    for call in turn.tool_calls:
+        arguments = dict(call.arguments or {})
+        reason = arguments.pop("reason", None)
+        raw_confidence = arguments.pop("confidence", None)
+        call.arguments = arguments
+        decision = turn.decision or decision_from_text(turn.text, call.name)
+        decision = dict(decision)
+        decision["tool"] = call.name
+        if isinstance(reason, str) and reason.strip():
+            if not decision.get("reason") or decision["reason"].startswith("The model named the tool"):
+                decision["reason"] = reason.strip()
+        turn.decision = decision
+        if turn.confidence is None:
+            turn.confidence = _as_confidence(raw_confidence)
+        if turn.confidence is None:
+            turn.confidence = parse_confidence(turn.text)
+    return turn
+
+
+def _small_problem(turn, tools, *, require_confidence):
+    """Return an escalation reason, or None when the small reply can be used."""
+    if not turn.tool_calls and not (turn.text or "").strip():
+        return "EmptyCompletion"
+    if not turn.tool_calls:
+        return "ModelNoToolCall"
+    from agent.tools import arguments_valid
+    for call in turn.tool_calls:
+        schema = _schema_for(tools, call.name)
+        if schema is None:
+            return "UnknownTool"
+        if not arguments_valid(schema, call.arguments):
+            return "schema_validation"
+    if require_confidence and turn.confidence is None:
+        return "missing_confidence"
+    if turn.confidence is not None and turn.confidence < confidence_threshold():
+        return "low_confidence"
+    return None
+
+
+class RoutedModel:
+    """Call the small model first and the large model when that reply cannot be used.
+
+    Tests pass two ``ScriptedModel`` instances. The maintainer command passes
+    two Foundry clients. This class does not read ``CRUSOE_API_KEY``.
+    """
+
+    def __init__(self, small, large, *, backend="routed", live=False):
+        self.small = small
+        self.large = large
+        self.name = backend
+        self.live = live
+        self.small_model_id = getattr(small, "model_id", None) or os.environ.get("CRUSOE_SMALL_MODEL") or DEFAULT_SMALL_MODEL
+        self.large_model_id = getattr(large, "model_id", None) or os.environ.get("CRUSOE_LARGE_MODEL") or DEFAULT_LARGE_MODEL
+        if getattr(small, "name", "") == "scripted":
+            self.small_model_id = "scripted-small"
+        if getattr(large, "name", "") == "scripted":
+            self.large_model_id = "scripted-large"
+
+    @property
+    def index(self):
+        return getattr(self.small, "index", 0)
+
+    @index.setter
+    def index(self, value):
+        if hasattr(self.small, "index"):
+            self.small.index = value
+
+    def _complete_one(self, model, messages, tools, on_retry):
+        if isinstance(model, ScriptedModel):
+            return model.complete(messages, tools)
+        return model.complete(messages, tools, on_retry=on_retry)
+
+    def complete(self, messages, tools, *, on_retry=None):
+        prices = price_table()
+        started = time.perf_counter()
+        reason = None
+        require_confidence = getattr(self.small, "name", "") == "foundry"
+        try:
+            small_turn = absorb_decision_args(self._complete_one(self.small, messages, tools, on_retry))
+        except EmptyCompletion:
+            small_turn = ModelTurn(
+                tool_calls=[], text="", prompt_tokens=0, completion_tokens=0,
+                cost_usd=0.0, latency_s=0.0,
+            )
+            reason = "EmptyCompletion"
+        if reason is None:
+            reason = _small_problem(small_turn, tools, require_confidence=require_confidence)
+        small_row = _usage_row(self.small_model_id, small_turn, "small", prices)
+        if reason is None:
+            chosen = small_turn
+            large_row = None
+            tier = "small"
+            model_id = self.small_model_id
+        else:
+            large_turn = absorb_decision_args(self._complete_one(self.large, messages, tools, on_retry))
+            large_row = _usage_row(self.large_model_id, large_turn, "large", prices)
+            chosen = large_turn
+            tier = "large"
+            model_id = self.large_model_id
+            if not chosen.tool_calls and not (chosen.text or "").strip():
+                raise EmptyCompletion("The large model returned an empty completion.")
+        cost = small_row["cost_usd"] + (large_row["cost_usd"] if large_row else 0)
+        routing = {
+            "answered_by": tier,
+            "model_id": model_id,
+            "escalation_reason": reason,
+            "models": {"small": small_row, "large": large_row},
+        }
+        decision = chosen.decision or decision_from_text(chosen.text, chosen.tool_calls[0].name if chosen.tool_calls else None)
+        return ModelTurn(
+            tool_calls=chosen.tool_calls,
+            text=chosen.text,
+            prompt_tokens=small_turn.prompt_tokens + (chosen.prompt_tokens if tier == "large" else 0),
+            completion_tokens=small_turn.completion_tokens + (chosen.completion_tokens if tier == "large" else 0),
+            cost_usd=round(cost, 6),
+            latency_s=time.perf_counter() - started,
+            decision=decision,
+            confidence=chosen.confidence,
+            routing=routing,
+        )

@@ -25,13 +25,14 @@ def short_text(value, limit=240):
     return text
 
 
-def new_trace(run_id, case_id, backend):
-    return {
+def new_trace(run_id, case_id, backend, *, live=False, models=None, recorded_on=None):
+    trace = {
         "sample": True,
         "fictional": FICTIONAL,
         "run_id": run_id,
         "case_id": case_id,
         "backend": backend,
+        "live": bool(live),
         "steps": [],
         "totals": {
             "prompt_tokens": 0,
@@ -42,6 +43,11 @@ def new_trace(run_id, case_id, backend):
         },
         "outcome": {},
     }
+    if models:
+        trace["models"] = models
+    if recorded_on:
+        trace["recorded_on"] = recorded_on
+    return trace
 
 
 def add_step(trace, **fields):
@@ -57,6 +63,10 @@ def add_step(trace, **fields):
         "latency_s": round(float(fields.get("latency_s") or 0), 6),
         "network": fields.get("network"),
     }
+    if fields.get("decision") is not None:
+        step["decision"] = fields["decision"]
+    if fields.get("routing") is not None:
+        step["routing"] = fields["routing"]
     trace["steps"].append(step)
     return step
 

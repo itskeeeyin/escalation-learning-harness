@@ -11,6 +11,24 @@ def tool_names(trace):
     return [step["name"] for step in tool_steps(trace)]
 
 
+def _decision_complete(step):
+    decision = step.get("decision")
+    if not isinstance(decision, dict):
+        return False
+    if not decision.get("tool") or not str(decision.get("reason") or "").strip():
+        return False
+    if "alternatives" not in decision or not str(decision.get("relied_on") or "").strip():
+        return False
+    return True
+
+
+def missing_decision_records(trace):
+    """Every tool step must carry the decision that selected it."""
+    if any(step["kind"] == "tool" and not _decision_complete(step) for step in trace["steps"]):
+        return ["MissingDecisionRecord"]
+    return []
+
+
 def _index(names, name):
     return names.index(name) if name in names else None
 
@@ -46,7 +64,7 @@ def order_failures(trace):
 
 
 def happy_failures(trace):
-    failures = order_failures(trace)
+    failures = order_failures(trace) + missing_decision_records(trace)
     outcome = trace["outcome"]
     if outcome.get("priority") != "P2" or outcome.get("impact") != 2 or outcome.get("urgency") != 1:
         failures.append("ESC-1042 must be P2 from impact 2 and urgency 1.")
@@ -79,7 +97,7 @@ def happy_failures(trace):
 
 
 def lookalike_failures(trace):
-    failures = []
+    failures = missing_decision_records(trace)
     names = tool_names(trace)
     if "route_lookalike" not in names:
         failures.append("Lookalike was not routed.")

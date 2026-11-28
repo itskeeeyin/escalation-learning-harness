@@ -6,6 +6,7 @@ trace so a later step can choose a different tool.
 """
 
 import json
+from datetime import date
 from pathlib import Path
 
 from integrations.base import WriteProposal
@@ -17,6 +18,7 @@ from agent.failures import (
     CostBudgetExceeded,
     ModelNoToolCall,
     PolicyGate,
+    RepeatedGateLoop,
     StepBudgetExceeded,
     UnknownTool,
 )
@@ -28,8 +30,37 @@ from agent.trace import add_step, dumps_trace, new_trace, redact_messages
 SYSTEM = (
     "You are running a fictional escalation practice case. "
     "Choose the next tool. Sample records are labeled sample true. "
-    "Do not invent customers, and do not send writes before they are approved."
+    "Do not invent customers, and do not send writes before they are approved. "
+    "Every tool call needs a one-line reason and a confidence from 0 to 1. "
+    "Put them in the message as 'reason: ...' and 'confidence: 0.8', "
+    "or pass optional tool arguments named reason and confidence. "
+    "Those two arguments are removed before the tool runs. "
+    "You may also add 'alternatives:' (comma-separated tools you ruled out) and 'relied_on:' (the gate or evidence). "
+    "Make one tool call per turn unless the calls are independent reads."
 )
+
+
+def assistant_wire(turn):
+    """OpenAI chat tool-call message. Arguments are a JSON string."""
+    return {
+        "role": "assistant",
+        "content": turn.text or "",
+        "tool_calls": [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {
+                    "name": call.name,
+                    "arguments": json.dumps(call.arguments, sort_keys=True),
+                },
+            }
+            for call in turn.tool_calls
+        ],
+    }
+
+
+def tool_wire(call, content):
+    return {"role": "tool", "tool_call_id": call.id, "content": content}
 
 
 def problem_state(executor):
@@ -93,9 +124,21 @@ class AgentLoop:
         self.registry = Registry()
         self.executor = ToolExecutor()
         self.run_id = f"{case_id}-{script_name}"
-        self.trace = new_trace(self.run_id, case_id, model.name)
+        models = None
+        recorded_on = None
+        if getattr(model, "live", False):
+            models = {
+                "small": getattr(model, "small_model_id", None),
+                "large": getattr(model, "large_model_id", None),
+            }
+            recorded_on = date.today().isoformat()
+        self.trace = new_trace(
+            self.run_id, case_id, model.name, live=getattr(model, "live", False),
+            models=models, recorded_on=recorded_on,
+        )
         self.messages = [{"role": "system", "content": SYSTEM}]
         self.completed = False
+        self.gate_streak = {}
 
     def resume(self):
         if self.checkpoint_path is None or not self.checkpoint_path.exists():
@@ -190,12 +233,14 @@ class AgentLoop:
             self.trace["totals"]["completion_tokens"] += turn.completion_tokens
             self.trace["totals"]["cost_usd"] = round(self.trace["totals"]["cost_usd"] + turn.cost_usd, 6)
             self.trace["totals"]["latency_s"] = round(self.trace["totals"]["latency_s"] + turn.latency_s, 6)
+            _add_model_usage(self.trace, turn.routing)
             add_step(
                 self.trace, kind="model", name=self.model.name,
                 arguments={"tool_calls": [call.as_dict() for call in turn.tool_calls]},
                 result=turn.text or ",".join(call.name for call in turn.tool_calls),
                 tokens=turn.prompt_tokens + turn.completion_tokens,
                 cost_usd=turn.cost_usd, latency_s=turn.latency_s,
+                decision=turn.decision, routing=turn.routing,
             )
             if self.trace["totals"]["cost_usd"] > self.cost_budget:
                 failure = CostBudgetExceeded(
@@ -209,11 +254,8 @@ class AgentLoop:
                 self.messages.append({"role": "assistant", "content": turn.text})
                 return self.finish(completed=False, failure=failure)
 
-            self.messages.append({
-                "role": "assistant",
-                "content": turn.text,
-                "tool_calls": [call.as_dict() for call in turn.tool_calls],
-            })
+            self.messages.append(assistant_wire(turn))
+            turn_hits = set()
             for call in turn.tool_calls:
                 try:
                     result = self.registry.call(self.executor, call.name, call.arguments)
@@ -222,19 +264,33 @@ class AgentLoop:
                         self.trace, kind="gate" if isinstance(exc, HARD_STOPS) else "tool",
                         name=call.name, arguments=call.arguments, result=str(exc),
                         failure_class=exc.failure_class,
+                        decision=_tool_decision(turn.decision, call.name),
                     )
-                    self.messages.append({"role": "tool", "name": call.name, "content": str(exc)})
+                    self.messages.append(tool_wire(call, str(exc)))
                     if isinstance(exc, (PolicyGate, UnknownTool)):
+                        turn_hits.add((call.name, exc.failure_class))
                         continue
                     return self.finish(completed=False, failure=exc)
                 network = False if call.name == "execute_write" else None
                 add_step(
                     self.trace, kind="tool", name=call.name, arguments=call.arguments,
                     result=result, network=network,
+                    decision=_tool_decision(turn.decision, call.name),
                 )
-                self.messages.append({"role": "tool", "name": call.name, "content": result})
+                self.messages.append(tool_wire(call, result))
                 if call.name == "complete_run":
                     return self.finish(completed=True)
+            tripped = _advance_gate_streak(self.gate_streak, turn_hits)
+            if tripped is not None:
+                name, failure_class = tripped
+                failure = RepeatedGateLoop(
+                    f"{name} hit {failure_class} on 3 consecutive model turns."
+                )
+                add_step(
+                    self.trace, kind="gate", name=name, result=str(failure),
+                    failure_class=failure.failure_class,
+                )
+                return self.finish(completed=False, failure=failure)
             self.checkpoint()
         return self.trace
 
@@ -257,6 +313,43 @@ def run_scripted(script_name, *, checkpoint_path=None, resume=False, stop_after=
             loop.trace["outcome"] = build_outcome(loop.executor, completed=False, failure=exc)
             return loop.trace
     return loop.run(stop_after=stop_after)
+
+
+def _advance_gate_streak(streak, turn_hits):
+    """Count one hit per tool and gate per model turn. Return the pair that reached 3."""
+    tripped = None
+    for key in list(streak):
+        if key not in turn_hits:
+            streak[key] = 0
+    for key in turn_hits:
+        streak[key] = streak.get(key, 0) + 1
+        if streak[key] >= 3 and tripped is None:
+            tripped = key
+    return tripped
+
+
+def _tool_decision(decision, tool):
+    if not decision:
+        return None
+    copied = dict(decision)
+    copied["tool"] = tool
+    return copied
+
+
+def _add_model_usage(trace, routing):
+    if not routing:
+        return
+    bucket = trace["totals"].setdefault("by_model", {})
+    for tier in ("small", "large"):
+        row = (routing.get("models") or {}).get(tier)
+        if not row:
+            continue
+        slot = bucket.setdefault(row["model_id"], {
+            "tier": tier, "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0,
+        })
+        slot["prompt_tokens"] += row["prompt_tokens"]
+        slot["completion_tokens"] += row["completion_tokens"]
+        slot["cost_usd"] = round(slot["cost_usd"] + row["cost_usd"], 6)
 
 
 def write_trace(trace, path):

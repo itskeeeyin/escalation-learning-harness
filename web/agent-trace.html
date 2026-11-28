@@ -15,12 +15,16 @@
       <p>This page replays a trace that was recorded with the scripted model. Nothing here calls a model, and there is no place to send a prompt or a key.</p>
     </section>
     <div class="controls">
+      <label class="label" for="run">Run</label>
+      <select id="run">
+        <option value="scripted">Scripted replay</option>
+      </select>
       <button type="button" id="step" class="primary">Step</button>
       <button type="button" id="play">Play</button>
       <button type="button" id="restart">Restart</button>
     </div>
     <div id="app"><p>Loading the recorded trace…</p></div>
-    <footer><span>Fictional sample. Cost on this recording is $0. The interactive case walk is a different page.</span><div><a href="/">Practice case</a> · <a href="/integrations.html">Sample tool replay</a></div></footer>
+    <footer><span>Fictional sample. The scripted recording costs $0. A Foundry recording, when this page has one, is a single recorded run and shows its own total. The interactive case walk is a different page.</span><div><a href="/">Practice case</a> · <a href="/integrations.html">Sample tool replay</a></div></footer>
   </main>
   <script>
     const app = document.querySelector("#app");
@@ -28,6 +32,7 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
 
+    let traces = {scripted: null};
     let trace = null;
     let shown = 0;
     let timer = null;
@@ -42,26 +47,55 @@
       return keys.map(key => `${key}=${JSON.stringify(args[key])}`).join(" ");
     }
 
+    function money(value) {
+      const number = Number(value || 0);
+      return `$${number.toFixed(number === 0 ? 0 : 4)}`;
+    }
+
+    function decisionText(step) {
+      const decision = step.decision;
+      if (!decision) return "";
+      const ruled = (decision.alternatives || []).join(", ") || "none";
+      return `Decision: ${decision.tool || "none"}. ${decision.reason || ""} Ruled out: ${ruled}. Relied on: ${decision.relied_on || ""}.`;
+    }
+
+    function routingText(step) {
+      const routing = step.routing;
+      if (!routing) return "";
+      const reason = routing.escalation_reason ? ` Escalated: ${routing.escalation_reason}.` : " Stayed on the small model.";
+      const models = routing.models || {};
+      const parts = ["small", "large"].filter(tier => models[tier]).map(tier => {
+        const row = models[tier];
+        return `${tier} ${row.model_id} in ${row.prompt_tokens} out ${row.completion_tokens} ${money(row.cost_usd)}`;
+      });
+      return `Answered by ${routing.answered_by} (${routing.model_id}).${reason} ${parts.join("; ")}`;
+    }
+
     function render() {
       if (!trace) return;
       const outcome = trace.outcome || {};
       const steps = trace.steps.slice(0, shown);
       const score = outcome.trajectory_score || (outcome.completed ? "completed" : outcome.failure_class || "in progress");
+      const liveNote = trace.live
+        ? " Single recorded run on fictional data. Recorded run on Crusoe Foundry."
+        : " Scripted replay. Cost on this recording is $0.";
       app.innerHTML = `<div class="metrics">
           <div class="metric"><span class="label">CASE</span><strong>${escape(trace.case_id)}</strong></div>
           <div class="metric"><span class="label">BACKEND</span><strong>${escape(trace.backend)}</strong></div>
           <div class="metric"><span class="label">SCORE</span><strong>${escape(score)}</strong></div>
-          <div class="metric"><span class="label">COST</span><strong>$0</strong></div>
+          <div class="metric"><span class="label">COST</span><strong>${escape(money(trace.totals && trace.totals.cost_usd))}</strong></div>
         </div>
-        <p class="note">${escape(trace.fictional)} Sample flag: ${trace.sample ? "true" : "false"}. Step ${shown} of ${trace.steps.length}.</p>
+        <p class="note">${escape(trace.fictional)} Sample flag: ${trace.sample ? "true" : "false"}.${escape(liveNote)} Step ${shown} of ${trace.steps.length}.</p>
         <ol class="clean">${steps.map(step => `<li>
           <div class="label">${escape(step.kind)} · ${escape(step.name)}</div>
           <p>${escape(argsText(step))}</p>
+          ${step.decision ? `<p>${escape(decisionText(step))}</p>` : ""}
+          ${step.routing ? `<p class="sub">${escape(routingText(step))}</p>` : ""}
           <p class="sub">${escape(step.result || "")}</p>
           ${step.failure_class ? `<p class="warning">${escape(step.failure_class)}</p>` : ""}
           ${step.network === false ? `<p class="sub">network: false</p>` : ""}
         </li>`).join("")}</ol>
-        ${shown >= trace.steps.length ? `<div class="success"><p>Final score: ${escape(score)}. Cost $0. Priority ${escape(outcome.priority)}. Effectiveness ${escape(outcome.effectiveness)}.</p></div>` : ""}`;
+        ${shown >= trace.steps.length ? `<div class="success"><p>Final score: ${escape(score)}. Cost ${escape(money(trace.totals && trace.totals.cost_usd))}. Priority ${escape(outcome.priority)}. Effectiveness ${escape(outcome.effectiveness)}.</p></div>` : ""}`;
     }
 
     function stepOnce() {
@@ -86,9 +120,28 @@
       render();
     });
 
+    const runSelect = document.querySelector("#run");
+    function showRun(name) {
+      if (timer) clearInterval(timer);
+      timer = null;
+      trace = traces[name];
+      shown = 0;
+      render();
+    }
+    runSelect.addEventListener("change", () => showRun(runSelect.value));
+
     fetch("./agent-trace.json").then(response => response.json()).then(payload => {
+      traces.scripted = payload;
       trace = payload;
       render();
+      return fetch("./agent-trace-live.json").then(response => response.ok ? response.json() : null).catch(() => null);
+    }).then(live => {
+      if (!live) return;
+      traces.live = live;
+      const option = document.createElement("option");
+      option.value = "live";
+      option.textContent = "Recorded run on Crusoe Foundry";
+      runSelect.appendChild(option);
     }).catch(() => {
       app.innerHTML = "<p>The recorded trace did not load. Open this page from the local server or the built demo.</p>";
     });
