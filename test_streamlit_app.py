@@ -28,11 +28,20 @@ class StreamlitDemoTests(unittest.TestCase):
         self.assertTrue(live.get("live"))
         rows = streamlit_app.trace_rows(live)
         self.assertEqual(len(rows), len(live["steps"]))
-        self.assertIn("routing_decision", rows[0])
+        self.assertTrue(rows)
         summary = streamlit_app.trace_summary(live)
         self.assertIn("completed", summary)
         self.assertIn("cost_usd", summary)
-        self.assertEqual(summary["stop_reason"], "WrongCaseType")
+        self.assertEqual(bool(summary["completed"]), not bool(summary["stop_reason"]))
+        if summary["completed"]:
+            self.assertEqual(streamlit_app.stop_reason_text(summary), "none (run completed)")
+        self.assertEqual(streamlit_app.run_label("esc-1042-foundry.json"), "Recorded run on Crusoe Foundry")
+        earlier = streamlit_app.load_live_trace("esc-1042-foundry-run3.json")
+        earlier_summary = streamlit_app.trace_summary(earlier)
+        self.assertEqual(earlier_summary["stop_reason"], "WrongCaseType")
+        self.assertFalse(earlier_summary["completed"])
+        earlier_rows = streamlit_app.trace_rows(earlier)
+        self.assertTrue(any(row.get("routing_decision") for row in earlier_rows))
 
     def test_missing_and_malformed_traces(self):
         with self.assertRaises(streamlit_app.TraceFileMissing) as missing:
