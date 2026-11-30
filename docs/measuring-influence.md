@@ -87,6 +87,8 @@ When the history is messy, write the definitions down. What counts as an escalat
 
 The demo is the clean case. Its three earlier example quarters already share those definitions, so their average is the baseline, and the practice case sits in the example quarter after them. The baseline panel lists the quarters, the definitions, and four example conversations. The notes are fictional. The customer in them is the Example Privacy Team from the practice case.
 
+A [before/after impact view](lesson-impact.md) is a different reading. It keeps one issue type and compares the raw counts before a lesson reached escalation management with the raw counts after, plus the delta. It does not replace this quarter baseline.
+
 ## Read it from the tools already in use
 
 The scorecard does not need a new system of record. [systems-mapping.example.json](../systems-mapping.example.json) maps each record and field onto a system an organization already has. The file is an example of a common stack. It does not name a target organization, and it is not a map of any real company's stack. Swap the system names for the ones actually in use.

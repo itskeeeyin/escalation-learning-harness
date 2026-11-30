@@ -1,0 +1,58 @@
+{
+  "example": true,
+  "label": "example data",
+  "disclaimer": "Example data for a before/after view of one issue type. Illustrative only. Not the practice case, not the scorecard quarter baseline, and not results from any company.",
+  "as_of": "2026-12-20",
+  "pairs": [
+    {
+      "id": "EX-IMP-1",
+      "issue_type": "Template authoring",
+      "lesson_id": "EX-IMP-L1",
+      "title": "Example: discard warning on the draft",
+      "reached_on": "2026-07-01",
+      "example": true,
+      "label": "example data",
+      "before": {
+        "window_start": "2026-04-02",
+        "window_end": "2026-06-30",
+        "escalations": 12,
+        "repeats": 5,
+        "median_resolve_hours": 36,
+        "volume": 400
+      },
+      "after": {
+        "window_start": "2026-07-01",
+        "window_end": "2026-09-28",
+        "escalations": 4,
+        "repeats": 1,
+        "median_resolve_hours": 14,
+        "volume": 400
+      }
+    },
+    {
+      "id": "EX-IMP-2",
+      "issue_type": "Launch picker",
+      "lesson_id": "EX-IMP-L2",
+      "title": "Example: launch filter looked similar",
+      "reached_on": "2026-08-01",
+      "example": true,
+      "label": "example data",
+      "before": {
+        "window_start": "2026-05-03",
+        "window_end": "2026-07-31",
+        "escalations": 4,
+        "repeats": 1,
+        "median_resolve_hours": 20,
+        "volume": 200
+      },
+      "after": {
+        "window_start": "2026-08-01",
+        "window_end": "2026-10-29",
+        "escalations": 5,
+        "repeats": 2,
+        "median_resolve_hours": 18,
+        "volume": 200
+      }
+    }
+  ]
+}
