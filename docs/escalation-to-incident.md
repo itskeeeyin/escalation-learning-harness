@@ -29,6 +29,8 @@ On 16 Nov 2026, Helio Labs reports that distributed training jobs stall with a p
 
 That afternoon QuantaForge, an unrelated customer, opens a ticket with the same signature on the same shared infrastructure: NIC firmware `nic-fw-4.2.7`, region `us-west-a`, release `cluster-image-2026.11.12`, and GPU type `gpu-type-80g`. That is the pattern-detection trigger. Incident INC-441 is declared 8 hours and 21 minutes (8h 21m) after the first report.
 
+`lesson_metrics.time_to_detect_pattern` computes that wait from the first linked customer ticket to the incident declaration in [escalation-to-incident.example.json](../examples/escalation-to-incident.example.json). For INC-441 the result is 8h 21m. The earlier missed ticket TCK-18390 is not the first report: it was closed as isolated and is not linked to the incident. A missing first-report timestamp stops with `FirstReportTimestampMissing`. A missing declaration timestamp stops with `IncidentDeclaredTimestampMissing`. A declaration that precedes the first report stops with `IncidentDeclaredBeforeFirstReport`. An unlabeled or malformed example file stops with `PatternDetectInputInvalid`. The file and the result are example data.
+
 A third invented customer, Rivermark Bio, joins after the incident is already open. Impact is fed to the bridge. A proposal to reboot every node in the region is rejected because it would kill training jobs that are not confirmed affected. Restoration is a targeted drain and a firmware rollback, then each account confirms recovery. The retro, a week later, measures time to detect the pattern, names a missed early signal, and tracks actions to evidence with a 14-day no-recurrence window.
 
 ## Roles

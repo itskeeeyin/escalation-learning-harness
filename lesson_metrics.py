@@ -1,11 +1,19 @@
-"""Attention, stall, and done rules for lesson artifacts.
+"""Attention, stall, done, and pattern-detection rules for lesson artifacts.
 
-The index is an example calculation on labeled example events. It does not
-read a tracker, and it is not a live score. Done and Held artifacts are not
-scored. The handoff map is data: the function string stays on the event.
+The attention index is an example calculation on labeled example events. It
+does not read a tracker, and it is not a live score. Done and Held artifacts
+are not scored. The handoff map is data: the function string stays on the
+event. Time to detect a pattern is the wait from the first customer report
+to the incident declaration, computed from a labeled example file.
 """
+import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+INCIDENT_EXAMPLE = ROOT / "examples" / "escalation-to-incident.example.json"
+EXAMPLE_STAMP = "EXAMPLE DATA"
 
 HANDOFF_TEAMS = {
     "PS": "Field / professional services engineers",
@@ -31,6 +39,22 @@ class AttentionConfigInvalid(LessonMetricFailure):
 
 
 class AttentionInputInvalid(LessonMetricFailure):
+    pass
+
+
+class PatternDetectInputInvalid(LessonMetricFailure):
+    pass
+
+
+class FirstReportTimestampMissing(LessonMetricFailure):
+    pass
+
+
+class IncidentDeclaredTimestampMissing(LessonMetricFailure):
+    pass
+
+
+class IncidentDeclaredBeforeFirstReport(LessonMetricFailure):
     pass
 
 
@@ -188,3 +212,162 @@ def score_attention(loaded, config=None):
 def score_example(config=None):
     from lesson_events import load_attention
     return score_attention(load_attention(), config)
+
+
+@dataclass(frozen=True)
+class TimeToDetectPattern:
+    incident_id: str
+    first_report_ticket: str | None
+    first_report_at: str
+    incident_declared_at: str
+    minutes: int
+    label: str
+
+    def as_dict(self):
+        return {
+            "incident_id": self.incident_id,
+            "first_report_ticket": self.first_report_ticket,
+            "first_report_at": self.first_report_at,
+            "incident_declared_at": self.incident_declared_at,
+            "minutes": self.minutes,
+            "label": self.label,
+            "example": True,
+        }
+
+
+def _load_pattern_source(source):
+    if source is None:
+        source = INCIDENT_EXAMPLE
+    if isinstance(source, dict):
+        return source
+    path = Path(source)
+    if not path.is_file():
+        raise PatternDetectInputInvalid(
+            f"Example escalation-to-incident file not found: {path}"
+        )
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PatternDetectInputInvalid(
+            f"Example file is not valid JSON: {path}"
+        ) from exc
+    if not isinstance(payload, dict):
+        raise PatternDetectInputInvalid(f"Example file must be an object: {path}")
+    return payload
+
+
+def _require_example_stamp(payload):
+    if payload.get("stamp") != EXAMPLE_STAMP or payload.get("example") is not True:
+        raise PatternDetectInputInvalid("Example file must be labeled EXAMPLE DATA.")
+    disclaimer = payload.get("disclaimer")
+    if not isinstance(disclaimer, str) or EXAMPLE_STAMP not in disclaimer:
+        raise PatternDetectInputInvalid("Example disclaimer must include EXAMPLE DATA.")
+    customers = payload.get("customers")
+    if isinstance(customers, list):
+        for customer in customers:
+            if not isinstance(customer, dict) or not customer.get("invented"):
+                raise PatternDetectInputInvalid(
+                    f"Customer {customer.get('name', customer.get('id')) if isinstance(customer, dict) else customer} must be marked invented."
+                )
+
+
+def _parse_when(value, missing_class, message):
+    if not value or not isinstance(value, str):
+        raise missing_class(message)
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise PatternDetectInputInvalid(message) from exc
+    if moment.tzinfo is None:
+        raise PatternDetectInputInvalid(f"{message} Timezone is required.")
+    return moment
+
+
+def _format_wait(minutes):
+    hours, remainder = divmod(minutes, 60)
+    return f"{hours}h {remainder}m"
+
+
+def _incident_record(payload, incident_id):
+    incident = payload.get("incident")
+    if not isinstance(incident, dict):
+        raise PatternDetectInputInvalid("Example file is missing the incident.")
+    found_id = incident.get("id")
+    if not found_id:
+        raise PatternDetectInputInvalid("Example file is missing the incident id.")
+    if incident_id is None:
+        incident_id = found_id
+    elif found_id != incident_id:
+        raise PatternDetectInputInvalid(
+            f"Example file incident is {found_id}, not {incident_id}."
+        )
+    return incident, incident_id
+
+
+def _first_report(payload, incident):
+    incident_id = incident["id"]
+    children = incident.get("child_tickets") or []
+    if not isinstance(children, list):
+        raise PatternDetectInputInvalid(
+            f"{incident_id} child_tickets must be a list."
+        )
+    child_ids = {item for item in children if isinstance(item, str)}
+    tickets = payload.get("tickets")
+    if not isinstance(tickets, list) or not tickets:
+        raise FirstReportTimestampMissing(
+            f"{incident_id} has no first-report timestamp: the example file has no tickets."
+        )
+    linked = []
+    for ticket in tickets:
+        if not isinstance(ticket, dict):
+            raise PatternDetectInputInvalid("Every ticket must be an object.")
+        if ticket.get("linked_incident") == incident_id or ticket.get("id") in child_ids:
+            linked.append(ticket)
+    if not linked:
+        raise FirstReportTimestampMissing(
+            f"{incident_id} has no first-report timestamp: no linked customer ticket was found."
+        )
+    parsed = []
+    for ticket in linked:
+        ticket_id = ticket.get("id") or "?"
+        moment = _parse_when(
+            ticket.get("opened_at"),
+            FirstReportTimestampMissing,
+            f"{ticket_id} is missing a first-report timestamp.",
+        )
+        parsed.append((moment, ticket.get("opened_at"), ticket_id))
+    parsed.sort(key=lambda item: item[0])
+    moment, raw, ticket_id = parsed[0]
+    return moment, raw, ticket_id
+
+
+def time_to_detect_pattern(source=None, incident_id=None):
+    """Minutes from the first customer report to the incident declaration.
+
+    ``source`` is a path or a loaded example object. With no source, the
+    checked-in escalation-to-incident example is used. The first report is
+    the earliest linked customer ticket, not an unlinked missed signal. The
+    result is example data, not a live score.
+    """
+    payload = _load_pattern_source(source)
+    _require_example_stamp(payload)
+    incident, incident_id = _incident_record(payload, incident_id)
+    declared = _parse_when(
+        incident.get("declared_at"),
+        IncidentDeclaredTimestampMissing,
+        f"{incident_id} is missing an incident-declared timestamp.",
+    )
+    first_at, first_raw, ticket_id = _first_report(payload, incident)
+    if declared < first_at:
+        raise IncidentDeclaredBeforeFirstReport(
+            f"{incident_id} was declared before the first customer report."
+        )
+    minutes = int((declared - first_at).total_seconds() // 60)
+    return TimeToDetectPattern(
+        incident_id=incident_id,
+        first_report_ticket=ticket_id,
+        first_report_at=first_raw,
+        incident_declared_at=incident["declared_at"],
+        minutes=minutes,
+        label=_format_wait(minutes),
+    )
