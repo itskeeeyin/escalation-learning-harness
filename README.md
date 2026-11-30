@@ -1,10 +1,28 @@
 # Escalation Learning Harness
 
-**Start here:** [Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) first, then the [scenarios](#scenarios) below. No account or installation required.
+**Start here:** [Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) first, then [how lessons are measured](#how-lessons-are-measured-velocity-and-attention) and the [scenarios](#scenarios) below. No account or installation required.
 
 This project is a runnable demo of a fictional customer escalation, from the first report through recovery and verified follow-up.
 It exists so the path from a single case to lessons, owners, and preventive action can be walked in a browser, with evidence and decisions kept in the open.
 The evidence is synthetic, and this is an ongoing personal project, not a production service.
+
+## How lessons are measured: velocity and attention
+
+- **Lesson velocity** is how long a verified lesson takes to become a measured customer outcome, and how that wait differs as the lesson moves through its milestones (created, routed, accepted, implemented, verified, held). [Lesson velocity](docs/lesson-velocity.md) is the write-up.
+- **Lesson attention** flags a stalled lesson: open (not Done, not Held), not marked won't-do, and 14 or more days past its last milestone. The example index is `0.4 × freshness + 0.3 × activity score + 0.3 × engagement score`. The hold after verification is 30 days. [Lesson attention](docs/lesson-attention.md) is the write-up.
+- These figures are example data, not a live score.
+
+![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)
+
+![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
+
+![A lesson moves from created to held, and is routed to one of eight owner teams. The scorecard compares a baseline with what changed.](docs/images/measuring-influence.svg)
+
+After the learning record closes, the Measure step opens an influence scorecard. Four of the follow-ups are lessons on this case: Engineering, Support, and Product management. Solutions architects, data center and hardware operations, field engineers, Customer Success, and technical account managers appear in the example quarter so those teams are visible. On this case, Customer Success, Operations, and executive sign-off stay as acceptance, measurement, and residual-risk review. The scorecard compares this example quarter with a baseline from three earlier example quarters, and reads each team for acceptance, time to accept, time to implement, verified share, and repeats. Every figure is synthetic. A repeat reopens the lesson, and the repeat still counts after the revised proof is verified.
+
+The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
+
+The velocity and attention charts above are example data. Regenerate them with `python3 scripts/make_charts.py` and `python3 scripts/make_attention_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
 
 ![Escalation learning loop with evidence inputs, reviewer decisions, verified outputs, and a proposed production feedback loop](docs/images/learning-loop.svg)
 
@@ -72,22 +90,6 @@ This repository is a verified escalation workflow whose next tool can now be cho
 | Executive leadership | Review residual risk after team verification and set the next review |
 
 The escalation manager owns the case, confirms priority and recovery, approves the follow-up plan, and closes the learning record. Each action carries an owner, due date, evidence references, and an acceptance criterion. See the [roles and decisions visual](docs/images/main-players.svg).
-
-## How influence is measured
-
-![A lesson moves from created to held, and is routed to one of eight owner teams. The scorecard compares a baseline with what changed.](docs/images/measuring-influence.svg)
-
-After the learning record closes, the Measure step opens an influence scorecard. Four of the follow-ups are lessons on this case: Engineering, Support, and Product management. Solutions architects, data center and hardware operations, field engineers, Customer Success, and technical account managers appear in the example quarter so those teams are visible. On this case, Customer Success, Operations, and executive sign-off stay as acceptance, measurement, and residual-risk review. The scorecard compares this example quarter with a baseline from three earlier example quarters, and reads each team for acceptance, time to accept, time to implement, verified share, and repeats. Every figure is synthetic. A repeat reopens the lesson, and the repeat still counts after the revised proof is verified.
-
-The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
-
-The same example quarter can be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome, which open lessons are worth the effort, and how that wait differs by owner team. The charts are example data. [Lesson velocity](docs/lesson-velocity.md) is the write-up. Regenerate the images with `python3 scripts/make_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
-
-![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)
-
-Lesson attention is a separate example index on invented milestone and engagement events. Its charts are a portfolio view, a weekly series, and the artifacts that have stalled. [Lesson attention](docs/lesson-attention.md) is the write-up. Regenerate them with `python3 scripts/make_attention_charts.py`. The index is example data, not a live score.
-
-![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
 
 ## Benefits and boundaries
 
