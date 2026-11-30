@@ -1,11 +1,16 @@
-"""Cypher and GraphML export for lesson events.
+"""Cypher and GraphML export for lesson events, plus an incident graph view.
 
 The export is text. It does not open a socket, and this project does not run
 a graph database. Centrality and communities are calculated here, in Python.
 
-The input is a loaded event file. This module does not score attention and
-does not read the handoff map. A handoff already carries its function string
-and its team. People and dates in the example file are invented.
+The lesson-event input is a loaded event file. This module does not score
+attention and does not read the handoff map. A handoff already carries its
+function string and its team. People and dates in the example file are
+invented.
+
+The incident graph is a separate view: related tickets cluster on a shared
+component node (firmware, region, release, and GPU type) and link to a
+parent incident. An unlinked missed early ticket stays off that cluster.
 """
 import argparse
 import json
@@ -17,6 +22,24 @@ from datetime import date
 from pathlib import Path
 
 EXAMPLE_LABEL = "example data"
+EXAMPLE_STAMP = "EXAMPLE DATA"
+ROOT = Path(__file__).parent
+INCIDENT_EXAMPLE = ROOT / "examples" / "escalation-to-incident.example.json"
+SHARED_INFRA_FIELDS = ("firmware", "region", "release", "gpu_type")
+DEFAULT_CYPHER_INTRO = (
+    "// EXAMPLE DATA",
+    "// Invented people and synthetic dates. This script is a text export of lesson events.",
+    "// It does not connect to a database. This project does not run Neo4j or any other graph server.",
+    "// Every node and relationship is labeled example data.",
+    "",
+)
+INCIDENT_CYPHER_INTRO = (
+    "// EXAMPLE DATA",
+    "// Invented customers and synthetic tickets. This script is a text export of the example incident graph.",
+    "// It does not connect to a database. This project does not run Neo4j or any other graph server.",
+    "// Every node and relationship is labeled example data.",
+    "",
+)
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
 _CYPHER_LABEL = {
@@ -24,6 +47,9 @@ _CYPHER_LABEL = {
     "person": "Person",
     "team": "Team",
     "function": "Function",
+    "ticket": "Ticket",
+    "incident": "Incident",
+    "component": "Component",
 }
 _CYPHER_REL = {
     "acted_on": "ACTED_ON",
@@ -36,6 +62,9 @@ _CYPHER_REL = {
     "watches": "WATCHES",
     "joined": "JOINED",
     "links": "LINKS",
+    "shares_component": "SHARES_COMPONENT",
+    "child_of": "CHILD_OF",
+    "evidenced_in": "EVIDENCED_IN",
 }
 
 
@@ -68,6 +97,22 @@ class GraphValueUnexportable(LessonGraphFailure):
 
 
 class CommunityDidNotSettle(LessonGraphFailure):
+    pass
+
+
+class IncidentGraphUnlabeled(LessonGraphFailure):
+    pass
+
+
+class IncidentNodeMissing(LessonGraphFailure):
+    pass
+
+
+class SharedComponentMissing(LessonGraphFailure):
+    pass
+
+
+class IncidentGraphIncomplete(LessonGraphFailure):
     pass
 
 
@@ -111,6 +156,9 @@ class LessonGraph:
     edges: tuple
     example: bool = True
     label: str = EXAMPLE_LABEL
+    graph_id: str = "lesson-events"
+    export_note: str = "EXAMPLE DATA. Invented names. Export of lesson events. Not a live graph."
+    cypher_intro: tuple = DEFAULT_CYPHER_INTRO
 
     def node(self, node_id):
         for item in self.nodes:
@@ -391,13 +439,7 @@ def to_cypher(graph):
     """Return a Cypher script. It is text for a person to read, not a connection."""
     if not graph.nodes:
         raise EmptyLessonGraph("There is no lesson graph to export.")
-    lines = [
-        "// EXAMPLE DATA",
-        "// Invented people and synthetic dates. This script is a text export of lesson events.",
-        "// It does not connect to a database. This project does not run Neo4j or any other graph server.",
-        "// Every node and relationship is labeled example data.",
-        "",
-    ]
+    lines = list(graph.cypher_intro or DEFAULT_CYPHER_INTRO)
     for node in graph.nodes:
         label = _CYPHER_LABEL[node.kind]
         props = {"name": node.name, "kind": node.kind}
@@ -454,6 +496,18 @@ def to_graphml(graph):
         ("role", "edge", "string"),
         ("is_new_team", "edge", "boolean"),
         ("is_new_collaborator", "edge", "boolean"),
+        ("firmware", "node", "string"),
+        ("region", "node", "string"),
+        ("release", "node", "string"),
+        ("gpu_type", "node", "string"),
+        ("customer_id", "node", "string"),
+        ("customer_name", "node", "string"),
+        ("opened_at", "node", "string"),
+        ("declared_at", "node", "string"),
+        ("status", "node", "string"),
+        ("linked", "node", "boolean"),
+        ("signature_complete", "node", "boolean"),
+        ("missed_early_signal", "node", "boolean"),
     ]
     for key_id, target, attr_type in keys:
         element = ET.SubElement(root, f"{{{GRAPHML_NS}}}key")
@@ -462,10 +516,10 @@ def to_graphml(graph):
         element.set("attr.name", key_id)
         element.set("attr.type", attr_type)
     graph_el = ET.SubElement(root, f"{{{GRAPHML_NS}}}graph")
-    graph_el.set("id", "lesson-events")
+    graph_el.set("id", graph.graph_id)
     graph_el.set("edgedefault", "directed")
     desc = ET.SubElement(graph_el, f"{{{GRAPHML_NS}}}desc")
-    desc.text = "EXAMPLE DATA. Invented names. Export of lesson events. Not a live graph."
+    desc.text = graph.export_note
     for node in graph.nodes:
         node_el = ET.SubElement(graph_el, f"{{{GRAPHML_NS}}}node")
         node_el.set("id", node.id)
@@ -656,6 +710,178 @@ def analysis_document(graph, analysis=None):
         "communities": [item.as_dict() for item in analysis["communities"]],
         "components": [item.as_dict() for item in analysis["components"]],
     }
+
+
+def _require_incident_stamp(payload):
+    if not isinstance(payload, dict):
+        raise IncidentGraphIncomplete("Incident graph input must be an object.")
+    if payload.get("stamp") != EXAMPLE_STAMP or payload.get("example") is not True:
+        raise IncidentGraphUnlabeled("Example file must be labeled EXAMPLE DATA.")
+    disclaimer = payload.get("disclaimer")
+    if not isinstance(disclaimer, str) or EXAMPLE_STAMP not in disclaimer:
+        raise IncidentGraphUnlabeled("Example disclaimer must include EXAMPLE DATA.")
+    customers = payload.get("customers")
+    if isinstance(customers, list):
+        for customer in customers:
+            if not isinstance(customer, dict) or not customer.get("invented"):
+                name = "?"
+                if isinstance(customer, dict):
+                    name = customer.get("name") or customer.get("id") or "?"
+                raise IncidentGraphUnlabeled(f"Customer {name} must be marked invented.")
+
+
+def _shared_component(payload):
+    infra = payload.get("shared_infra")
+    if not isinstance(infra, dict):
+        raise SharedComponentMissing("Example file is missing shared-infra fields.")
+    values = {}
+    for field_name in SHARED_INFRA_FIELDS:
+        value = infra.get(field_name)
+        if not isinstance(value, str) or not value.strip():
+            raise SharedComponentMissing(
+                f"Shared component is missing {field_name}."
+            )
+        values[field_name] = value.strip()
+    return values
+
+
+def _customer_name(payload, customer_id):
+    customers = payload.get("customers") or []
+    if not isinstance(customers, list):
+        return None
+    for customer in customers:
+        if isinstance(customer, dict) and customer.get("id") == customer_id:
+            name = customer.get("name")
+            return name if isinstance(name, str) and name.strip() else None
+    return None
+
+
+def build_incident_graph(payload):
+    """Build a graph of tickets, a shared component, and a parent incident.
+
+    Linked tickets with a complete signature cluster on the shared component
+    and are children of the incident. An unlinked ticket without captured
+    shared-infra fields is kept as a distinct missed early signal.
+    """
+    _require_incident_stamp(payload)
+    incident = payload.get("incident")
+    if not isinstance(incident, dict) or not isinstance(incident.get("id"), str) or not incident["id"].strip():
+        raise IncidentNodeMissing("Example file is missing the parent incident.")
+    incident_id = incident["id"].strip()
+    children = incident.get("child_tickets") or []
+    if children and not isinstance(children, list):
+        raise IncidentGraphIncomplete(f"{incident_id} child_tickets must be a list.")
+    child_ids = {item for item in children if isinstance(item, str)}
+    infra = _shared_component(payload)
+    tickets = payload.get("tickets")
+    if not isinstance(tickets, list) or not tickets:
+        raise IncidentGraphIncomplete("Example file needs at least one ticket.")
+
+    nodes = {}
+    edges = []
+    seen = set()
+
+    def add_node(kind, key, display=None, **properties):
+        node_id = _node_id(kind, key)
+        clean = {name: _scalar(value, node_id) for name, value in properties.items() if value is not None}
+        if node_id not in nodes:
+            nodes[node_id] = GraphNode(id=node_id, kind=kind, name=display or key, properties=clean)
+        return node_id
+
+    def add_edge(kind, source, target, edge_key, **properties):
+        if source == target:
+            return
+        edge_id = f"{kind}:{source}:{target}:{edge_key}"
+        clean = {name: _scalar(value, edge_id) for name, value in properties.items() if value is not None}
+        edges.append(GraphEdge(id=edge_id, kind=kind, source=source, target=target, properties=clean))
+
+    component_key = " / ".join(infra[field_name] for field_name in SHARED_INFRA_FIELDS)
+    component = add_node("component", "shared-infra", component_key, **infra)
+    parent = add_node(
+        "incident",
+        incident_id,
+        incident_id,
+        declared_at=incident.get("declared_at") if isinstance(incident.get("declared_at"), str) else None,
+        status=incident.get("status") if isinstance(incident.get("status"), str) else None,
+    )
+    add_edge("evidenced_in", component, parent, incident_id)
+
+    for ticket in tickets:
+        if not isinstance(ticket, dict):
+            raise IncidentGraphIncomplete("Every ticket must be an object.")
+        ticket_id = ticket.get("id")
+        if not isinstance(ticket_id, str) or not ticket_id.strip():
+            raise IncidentGraphIncomplete("A ticket is missing an id.")
+        ticket_id = ticket_id.strip()
+        if ticket_id in seen:
+            raise IncidentGraphIncomplete(f"Ticket {ticket_id} is repeated.")
+        seen.add(ticket_id)
+        linked = ticket.get("linked_incident") == incident_id or ticket_id in child_ids
+        signature_complete = ticket.get("signature_complete") is True
+        missed = (not linked) and (ticket.get("signature_complete") is False)
+        customer_id = ticket.get("customer_id") if isinstance(ticket.get("customer_id"), str) else None
+        add_node(
+            "ticket",
+            ticket_id,
+            ticket_id,
+            customer_id=customer_id,
+            customer_name=_customer_name(payload, customer_id),
+            opened_at=ticket.get("opened_at") if isinstance(ticket.get("opened_at"), str) else None,
+            linked=linked,
+            signature_complete=signature_complete,
+            missed_early_signal=missed,
+        )
+        ticket_node = _node_id("ticket", ticket_id)
+        if signature_complete:
+            add_edge("shares_component", ticket_node, component, ticket_id)
+        if linked:
+            add_edge("child_of", ticket_node, parent, ticket_id)
+
+    ordered_nodes = tuple(sorted(nodes.values(), key=lambda item: (item.kind, item.id)))
+    ordered_edges = tuple(sorted(edges, key=lambda item: (item.kind, item.source, item.target, item.id)))
+    known = {item.id for item in ordered_nodes}
+    for edge in ordered_edges:
+        if edge.source not in known or edge.target not in known:
+            raise IncidentGraphIncomplete(f"{edge.id} points at a missing node.")
+    return LessonGraph(
+        nodes=ordered_nodes,
+        edges=ordered_edges,
+        graph_id="incident-graph",
+        export_note=(
+            "EXAMPLE DATA. Invented customers and synthetic tickets. "
+            "Export of the example incident graph. Not a live graph."
+        ),
+        cypher_intro=INCIDENT_CYPHER_INTRO,
+    )
+
+
+def incident_graph_from_example(path=None):
+    """Load the labeled escalation-to-incident example and build its graph."""
+    source = Path(path or INCIDENT_EXAMPLE)
+    if not source.is_file():
+        raise IncidentGraphIncomplete(f"Example escalation-to-incident file not found: {source}")
+    try:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise IncidentGraphIncomplete(f"Example file is not valid JSON: {source}") from exc
+    return build_incident_graph(payload)
+
+
+def write_incident_graph(graph, out_dir):
+    """Write the incident graph as Cypher, GraphML, and a short analysis JSON."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = {
+        "incident-graph.cypher": to_cypher(graph),
+        "incident-graph.graphml": to_graphml(graph),
+        "incident-graph.analysis.json": json.dumps(analysis_document(graph), indent=2) + "\n",
+    }
+    written = []
+    for name, body in files.items():
+        path = out_dir / name
+        path.write_text(body, encoding="utf-8")
+        written.append(path)
+    return written
 
 
 def graph_from_example(path=None):
