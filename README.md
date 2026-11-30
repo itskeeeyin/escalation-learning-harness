@@ -54,6 +54,14 @@ Lesson attention is a separate example index on invented milestone and engagemen
 
 ![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
 
+## From a single escalation to an incident
+
+A separate example follows a one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. The figures are example data. [Escalation to incident](docs/escalation-to-incident.md) is the write-up. Regenerate the images with `python3 scripts/make_escalation_to_incident_charts.py`.
+
+![Example swimlane of the escalation lane and the incident lane, with the handoff point and the time to detect the pattern. Stamped example data.](docs/images/escalation-to-incident-swimlane.png)
+
+![Example weekly funnel from tickets to escalations to incidents, highlighting the escalations that still need pattern review. Stamped example data.](docs/images/escalation-to-incident-funnel.png)
+
 ## Why exportable JSON
 
 The hosted demo's **Export JSON** button saves the current decision record as `{case_id}-learning-record.json`. After the Measure step, that file includes each lesson, its owner team, lifecycle dates, recurrence, and whether it held, plus `scorecard.inputs`, so the scorecard figures can be recalculated from the file.

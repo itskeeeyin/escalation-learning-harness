@@ -1,0 +1,325 @@
+{
+  "disclaimer": "EXAMPLE DATA. Invented customers, tickets, and times for a fictional GPU cloud example. Illustrative only. Not a report of live escalations, and not results from any company.",
+  "example": true,
+  "stamp": "EXAMPLE DATA",
+  "scenario_id": "EX-E2I-1",
+  "title": "Example: a single customer escalation grows into a multi-customer incident",
+  "context": "fictional GPU cloud",
+  "timezone": "America/Los_Angeles",
+  "as_of": "2026-11-23",
+  "symptom": "Distributed training jobs stall with a peer-to-peer link timeout after about 40 minutes.",
+  "signature": "peer-to-peer-link-timeout + nic-fw-4.2.7 + us-west-a + cluster-image-2026.11.12 + gpu-type-80g",
+  "shared_infra": {
+    "firmware": "nic-fw-4.2.7",
+    "region": "us-west-a",
+    "release": "cluster-image-2026.11.12",
+    "gpu_type": "gpu-type-80g"
+  },
+  "pattern_triggers": {
+    "min_unrelated_customers": 2,
+    "unrelated_customers_same_signature": 2,
+    "shared_infra_evidence": true,
+    "triggered_at": "2026-11-16T16:10:00-08:00",
+    "trigger_rule": "Two or more unrelated customers share the same signature, or shared-infra evidence (same firmware, region, release, or GPU type) is confirmed."
+  },
+  "time_to_detect_pattern": {
+    "first_report_at": "2026-11-16T08:14:00-08:00",
+    "incident_declared_at": "2026-11-16T16:35:00-08:00",
+    "minutes": 501,
+    "label": "8h 21m"
+  },
+  "funnel": {
+    "period": "example week starting 2026-11-16",
+    "tickets": 300,
+    "escalations": 28,
+    "incidents": 5,
+    "escalations_needing_pattern_review": 23,
+    "note": "The 23 escalations that did not become incidents still need pattern review."
+  },
+  "customers": [
+    {
+      "id": "CUST-HL",
+      "name": "Helio Labs",
+      "invented": true,
+      "related": false,
+      "role": "first reporter"
+    },
+    {
+      "id": "CUST-QF",
+      "name": "QuantaForge",
+      "invented": true,
+      "related": false,
+      "role": "second unrelated customer, same signature"
+    },
+    {
+      "id": "CUST-RB",
+      "name": "Rivermark Bio",
+      "invented": true,
+      "related": false,
+      "role": "joined after the incident was declared"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "TCK-18390",
+      "customer_id": "CUST-HL",
+      "opened_at": "2026-11-15T19:40:00-08:00",
+      "closed_at": "2026-11-15T21:05:00-08:00",
+      "linked_incident": null,
+      "signature_complete": false,
+      "outcome": "Closed as isolated. Firmware, region, release, and GPU type were not captured. A missed early signal in the retro.",
+      "example": true
+    },
+    {
+      "id": "TCK-18421",
+      "customer_id": "CUST-HL",
+      "opened_at": "2026-11-16T08:14:00-08:00",
+      "closed_at": "2026-11-16T23:05:00-08:00",
+      "linked_incident": "INC-441",
+      "signature_complete": true,
+      "outcome": "Child ticket of INC-441. Recovery confirmed with the customer.",
+      "example": true
+    },
+    {
+      "id": "TCK-18467",
+      "customer_id": "CUST-QF",
+      "opened_at": "2026-11-16T15:22:00-08:00",
+      "closed_at": "2026-11-16T23:18:00-08:00",
+      "linked_incident": "INC-441",
+      "signature_complete": true,
+      "outcome": "Child ticket of INC-441. Recovery confirmed with the customer.",
+      "example": true
+    },
+    {
+      "id": "TCK-18502",
+      "customer_id": "CUST-RB",
+      "opened_at": "2026-11-16T18:02:00-08:00",
+      "closed_at": "2026-11-16T23:41:00-08:00",
+      "linked_incident": "INC-441",
+      "signature_complete": true,
+      "outcome": "Child ticket of INC-441. Opened after declaration; impact was fed to the bridge. Recovery confirmed with the customer.",
+      "example": true
+    }
+  ],
+  "escalation": {
+    "id": "ESC-2108",
+    "opened_at": "2026-11-16T09:40:00-08:00",
+    "source_ticket": "TCK-18421",
+    "linked_incident": "INC-441",
+    "anyone_else_search_at": "2026-11-16T10:05:00-08:00",
+    "anyone_else_search_result": "No other open tickets matched the signature. Shared-infra fields were recorded on ESC-2108.",
+    "example": true
+  },
+  "incident": {
+    "id": "INC-441",
+    "declared_at": "2026-11-16T16:35:00-08:00",
+    "restored_at": "2026-11-16T22:40:00-08:00",
+    "status": "resolved, confirmations complete",
+    "hypothesis": "A NIC firmware revision on cluster-image-2026.11.12 in us-west-a drops peer-to-peer links under sustained all-reduce traffic on gpu-type-80g.",
+    "ruled_out": [
+      "Customer-side training script error (reproduced on a clean job with the vendor image)",
+      "A single rack power event (jobs on more than one rack failed, and power telemetry was steady)",
+      "A regional network partition (north-south traffic stayed healthy)"
+    ],
+    "resolution": "Targeted drain of the affected image and a rollback of nic-fw-4.2.7. A region-wide reboot was rejected.",
+    "rejected_workaround": {
+      "proposed_at": "2026-11-16T17:10:00-08:00",
+      "proposal": "Blanket reboot of every node in us-west-a",
+      "pushback": "A region-wide reboot would kill in-progress training jobs for customers who are not yet confirmed affected. Drain the affected image and roll back the NIC firmware instead.",
+      "accepted_path": "Targeted drain and firmware rollback"
+    },
+    "child_tickets": ["TCK-18421", "TCK-18467", "TCK-18502"],
+    "parent_of": ["TCK-18421", "TCK-18467", "TCK-18502", "ESC-2108"],
+    "example": true
+  },
+  "roles": {
+    "incident_manager": {
+      "owns": [
+        "Restoration",
+        "The incident bridge",
+        "The status page",
+        "Broad communications"
+      ]
+    },
+    "escalation_manager": {
+      "owns": [
+        "Key-account impact intake",
+        "Executive updates",
+        "Per-account confirmation after restoration"
+      ]
+    }
+  },
+  "handoff_package": {
+    "at": "2026-11-16T16:35:00-08:00",
+    "symptom": "Distributed training jobs stall with a peer-to-peer link timeout after about 40 minutes.",
+    "affected_customers": ["Helio Labs", "QuantaForge"],
+    "evidence": [
+      "Same signature on two unrelated customers",
+      "Shared firmware nic-fw-4.2.7",
+      "Shared region us-west-a",
+      "Shared release cluster-image-2026.11.12",
+      "Shared GPU type gpu-type-80g"
+    ],
+    "ruled_out": [
+      "Customer-side training script error",
+      "A single rack power event",
+      "A regional network partition"
+    ],
+    "hypothesis": "NIC firmware nic-fw-4.2.7 on cluster-image-2026.11.12 drops peer-to-peer links under sustained all-reduce traffic on gpu-type-80g in us-west-a."
+  },
+  "phases": [
+    {
+      "id": 1,
+      "name": "Single escalation",
+      "summary": "One customer, evidence capture, and an anyone-else search that finds no match yet."
+    },
+    {
+      "id": 2,
+      "name": "Pattern detection",
+      "summary": "A second unrelated customer shares the signature, and shared-infra evidence is confirmed."
+    },
+    {
+      "id": 3,
+      "name": "Handoff to incident management",
+      "summary": "Incident declared. The handoff package, the role split, and child tickets linked to the parent incident."
+    },
+    {
+      "id": 4,
+      "name": "During the incident",
+      "summary": "New impact is fed to the bridge. A blanket reboot is rejected because it would kill training jobs."
+    },
+    {
+      "id": 5,
+      "name": "Restoration and confirmation",
+      "summary": "Targeted drain and firmware rollback, then per-account confirmation."
+    },
+    {
+      "id": 6,
+      "name": "Retro",
+      "summary": "Time-to-pattern-detection, missed early signals, and actions tracked to evidence plus a no-recurrence window."
+    }
+  ],
+  "timeline": [
+    {
+      "at": "2026-11-15T19:40:00-08:00",
+      "lane": "escalation",
+      "phase": 6,
+      "label": "Missed early signal",
+      "detail": "TCK-18390 opened for Helio Labs and later closed as isolated, without shared-infra fields."
+    },
+    {
+      "at": "2026-11-16T08:14:00-08:00",
+      "lane": "escalation",
+      "phase": 1,
+      "label": "First report",
+      "detail": "TCK-18421 opened for Helio Labs."
+    },
+    {
+      "at": "2026-11-16T09:40:00-08:00",
+      "lane": "escalation",
+      "phase": 1,
+      "label": "Escalation and evidence",
+      "detail": "ESC-2108 opened. Firmware, region, release, and GPU type captured."
+    },
+    {
+      "at": "2026-11-16T10:05:00-08:00",
+      "lane": "escalation",
+      "phase": 1,
+      "label": "Anyone else seeing this?",
+      "detail": "Search of open tickets finds no other match yet."
+    },
+    {
+      "at": "2026-11-16T15:22:00-08:00",
+      "lane": "escalation",
+      "phase": 2,
+      "label": "Second customer",
+      "detail": "TCK-18467 opened for QuantaForge with the same signature."
+    },
+    {
+      "at": "2026-11-16T16:10:00-08:00",
+      "lane": "escalation",
+      "phase": 2,
+      "label": "Pattern detected",
+      "detail": "Two unrelated customers and shared-infra evidence meet the trigger."
+    },
+    {
+      "at": "2026-11-16T16:35:00-08:00",
+      "lane": "handoff",
+      "phase": 3,
+      "label": "Handoff, INC-441 declared",
+      "detail": "Handoff package delivered. Child tickets linked to the parent incident."
+    },
+    {
+      "at": "2026-11-16T17:10:00-08:00",
+      "lane": "incident",
+      "phase": 4,
+      "label": "Pushback on blanket reboot",
+      "detail": "Region-wide reboot rejected. Targeted drain and firmware rollback chosen instead."
+    },
+    {
+      "at": "2026-11-16T18:02:00-08:00",
+      "lane": "escalation",
+      "phase": 4,
+      "label": "Third customer, impact to bridge",
+      "detail": "TCK-18502 for Rivermark Bio linked to INC-441 and reported on the bridge."
+    },
+    {
+      "at": "2026-11-16T22:40:00-08:00",
+      "lane": "incident",
+      "phase": 5,
+      "label": "Restoration",
+      "detail": "Affected image drained. nic-fw-4.2.7 rolled back."
+    },
+    {
+      "at": "2026-11-16T23:05:00-08:00",
+      "lane": "escalation",
+      "phase": 5,
+      "label": "Per-account confirmation starts",
+      "detail": "Helio Labs confirms recovered jobs at 23:05, QuantaForge at 23:18, Rivermark Bio at 23:41."
+    },
+    {
+      "at": "2026-11-23T10:00:00-08:00",
+      "lane": "escalation",
+      "phase": 6,
+      "label": "Retro",
+      "detail": "Time to detect pattern, missed early signal, and actions with a 14-day no-recurrence window."
+    }
+  ],
+  "confirmations": [
+    {"customer_id": "CUST-HL", "confirmed_at": "2026-11-16T23:05:00-08:00", "result": "recovered"},
+    {"customer_id": "CUST-QF", "confirmed_at": "2026-11-16T23:18:00-08:00", "result": "recovered"},
+    {"customer_id": "CUST-RB", "confirmed_at": "2026-11-16T23:41:00-08:00", "result": "recovered"}
+  ],
+  "retro": {
+    "held_at": "2026-11-23T10:00:00-08:00",
+    "time_to_detect_pattern": "8h 21m",
+    "missed_early_signals": [
+      "TCK-18390 on 15 Nov 2026 was closed as isolated. Shared-infra fields were not captured, so the anyone-else search on the morning of 16 Nov could not match it."
+    ],
+    "actions": [
+      {
+        "id": "ACT-E2I-1",
+        "action": "Require firmware, region, release, and GPU type on every distributed-training timeout ticket before it can be closed as isolated.",
+        "evidence": ["TCK-18390", "TCK-18421"],
+        "owner": "Support",
+        "no_recurrence_window_days": 14
+      },
+      {
+        "id": "ACT-E2I-2",
+        "action": "The anyone-else search must query those shared-infra fields, not only the customer-visible symptom.",
+        "evidence": ["ESC-2108", "TCK-18390"],
+        "owner": "Escalation management",
+        "no_recurrence_window_days": 14
+      },
+      {
+        "id": "ACT-E2I-3",
+        "action": "Record rejected workarounds that would interrupt running training jobs, and keep the targeted drain path in the incident notes.",
+        "evidence": ["INC-441"],
+        "owner": "Incident management",
+        "no_recurrence_window_days": 14
+      }
+    ],
+    "no_recurrence_window_days": 14,
+    "no_recurrence_window_starts_at": "2026-11-16T22:40:00-08:00"
+  }
+}
