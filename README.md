@@ -35,12 +35,9 @@ An escalation and an incident are not the same thing. The table below is the dis
 
 The handoff is triggered by two or more unrelated customers with the same signature, or by confirmed shared-infra evidence (same firmware, region, release, or GPU type). Child tickets are linked to the parent incident. The escalation manager stays on the case for key-account impact intake and executive updates.
 
-Two example write-ups sit beside the interactive case.
+<img width="240" alt="Example swimlane of the escalation lane and the incident lane, with the handoff point. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-swimlane.png"> <img width="240" alt="Example weekly funnel from tickets to escalations to incidents, highlighting cases that still need pattern review. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-funnel.png">
 
-| | What it covers | |
-| --- | --- | --- |
-| | **Lesson attention.** An example index that shows when a lesson stalls, and how long a verified lesson takes to become a measured customer outcome. | [Read more](docs/lesson-attention.md) |
-| <img width="240" alt="Example swimlane of the escalation lane and the incident lane, with the handoff point. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-swimlane.png"> <img width="240" alt="Example weekly funnel from tickets to escalations to incidents, highlighting cases that still need pattern review. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-funnel.png"> | **Escalation to incident.** A one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. | [Read more](docs/escalation-to-incident.md) |
+**Escalation to incident.** A one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. [Read more](docs/escalation-to-incident.md)
 
 ## Walk the case
 
