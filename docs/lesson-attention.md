@@ -88,3 +88,5 @@ python3 -m lesson_graph --out /tmp/lesson-graph
 ```
 
 That writes `lesson-graph.cypher`, `lesson-graph.graphml`, and `lesson-graph.analysis.json`. Each file says it is example data. The people in them are invented.
+
+A Jira changelog, comments, and watchers can be read into these events by the collector described in [Tool adapters](integrations.md). That collector does not score this index.

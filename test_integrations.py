@@ -1,13 +1,26 @@
 """Adapter fixtures, harness mapping, and approval gating. No network."""
 
+import copy
+import json
 import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from harness import DATA
-from integrations.base import ApprovalRequired, IntegrationFailure, approve
+from integrations.base import ApprovalRequired, IntegrationFailure, LiveConfigError, approve
 from integrations.fixtures import load
 from integrations.jira import JiraAdapter
+from integrations.jira_collect import (
+    JIRA_STATUS,
+    JiraChangelogMissing,
+    JiraCollector,
+    JiraPayloadMalformed,
+    JiraTeamLookupMissing,
+    UnrecognizedHandoffLabel,
+    UnrecognizedJiraStatus,
+)
 from integrations.pagerduty import PagerDutyAdapter
 from integrations.pylon import PylonAdapter
 from integrations.replay import cross_tool_replay, lesson_from_actions
@@ -15,6 +28,8 @@ from integrations.salesforce import SalesforceAdapter
 from integrations.servicenow import ServiceNowAdapter
 from integrations.slack import SlackAdapter
 from integrations.transport import http_json
+from lesson_events import STATE_LIFECYCLE, load_attention
+from lesson_metrics import HANDOFF_TEAMS
 
 
 class AdapterTests(unittest.TestCase):
@@ -148,6 +163,249 @@ class AdapterTests(unittest.TestCase):
 
     def test_http_helper_is_not_used_by_import(self):
         self.assertTrue(callable(http_json))
+
+    def test_jira_collector_maps_changelog_comments_and_watchers(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("INTEGRATIONS_MODE", None)
+            with patch("integrations.transport.http_json") as http:
+                loaded = JiraCollector().collect()
+        http.assert_not_called()
+        self.assertEqual(loaded["mode"], "offline")
+        self.assertTrue(loaded["example"])
+        self.assertEqual(loaded["label"], "example data")
+        self.assertEqual(loaded["issue_key"], "EX-JIRA-1")
+        self.assertTrue(load("jira_lesson_issue.json")["_sample"])
+        artifact = loaded["artifacts"][0]
+        self.assertEqual([event["type"] for event in artifact["events"]], [
+            "status_change",
+            "owner_assigned",
+            "status_change",
+            "handoff",
+            "field_update",
+            "worklog",
+            "link_added",
+            "attachment_added",
+            "evidence_attached",
+            "comment",
+            "mention",
+            "watcher_added",
+        ])
+        opened, routed = [event for event in artifact["events"] if event["type"] == "status_change"]
+        self.assertEqual((opened["state"], opened["lifecycle"], opened["team"]), ("Opened", "created", "Engineering"))
+        self.assertEqual((routed["state"], routed["lifecycle"]), ("In progress", "routed"))
+        owner = next(event for event in artifact["events"] if event["type"] == "owner_assigned")
+        self.assertEqual(owner["owner"], "Quinn Ellis")
+        self.assertEqual(owner["team"], "Support")
+        handoff = next(event for event in artifact["events"] if event["type"] == "handoff")
+        self.assertEqual(handoff["function"], "Training")
+        self.assertEqual(handoff["team"], HANDOFF_TEAMS["Training"])
+        work = next(event for event in artifact["events"] if event["type"] == "worklog")
+        self.assertEqual(work["minutes"], 30)
+        comment = next(event for event in artifact["events"] if event["type"] == "comment")
+        self.assertEqual(comment["text"], "Example comment from another team.")
+        self.assertEqual(comment["actor"], "Sasha Vale")
+        mention = next(event for event in artifact["events"] if event["type"] == "mention")
+        self.assertEqual(mention["mentioned"], "Morgan Ibarra")
+        self.assertEqual(mention["mentioned_team"], "Product management")
+        watcher = next(event for event in artifact["events"] if event["type"] == "watcher_added")
+        self.assertEqual(watcher["watcher"], "Noor Adel")
+        self.assertEqual(watcher["team"], "Customer Success")
+        self.assertTrue(all(event["example"] is True and event["label"] == "example data" for event in artifact["events"]))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "lesson-attention.example.json"
+            path.write_text(json.dumps(loaded), encoding="utf-8")
+            attention = load_attention(path)
+        self.assertEqual(attention["artifacts"][0].id, "EX-JIRA-1")
+        self.assertEqual(attention["artifacts"][0].lifecycle, "routed")
+        self.assertEqual(attention["artifacts"][0].state, "In progress")
+        self.assertFalse(attention["artifacts"][0].wont_do)
+        self.assertFalse(attention["artifacts"][0].done)
+
+    def test_jira_status_map_matches_lesson_states(self):
+        for name, (state, lifecycle) in JIRA_STATUS.items():
+            self.assertIn(lifecycle, STATE_LIFECYCLE[state], name)
+
+    def test_jira_changelog_values_shape_matches_histories(self):
+        payload = _jira_payload()
+        changelog = payload["issue"]["changelog"]
+        changelog["values"] = changelog.pop("histories")
+        self.assertEqual(
+            JiraCollector().parse(payload)["artifacts"],
+            JiraCollector().load_sample()["artifacts"],
+        )
+
+    def test_jira_handoff_label_uses_the_shared_team_map(self):
+        payload = _jira_payload()
+        _item(payload, "labels")["toString"] = "handoff-DC-ops"
+        handoff = next(
+            event for event in JiraCollector().parse(payload)["artifacts"][0]["events"]
+            if event["type"] == "handoff"
+        )
+        self.assertEqual(handoff["function"], "DC ops")
+        self.assertEqual(handoff["team"], HANDOFF_TEAMS["DC ops"])
+
+    def test_unrecognized_jira_status(self):
+        payload = _jira_payload()
+        _item(payload, "status")["toString"] = "Review"
+        with self.assertRaises(UnrecognizedJiraStatus) as caught:
+            JiraCollector().parse(payload)
+        self.assertEqual(caught.exception.failure_class, "UnrecognizedJiraStatus")
+        self.assertIsInstance(caught.exception, IntegrationFailure)
+        self.assertIn("Review", str(caught.exception))
+
+    def test_unrecognized_handoff_label(self):
+        payload = _jira_payload()
+        _item(payload, "labels")["toString"] = "handoff-Finance"
+        with self.assertRaises(UnrecognizedHandoffLabel) as caught:
+            JiraCollector().parse(payload)
+        self.assertEqual(caught.exception.failure_class, "UnrecognizedHandoffLabel")
+        self.assertIn("handoff-Finance", str(caught.exception))
+
+    def test_jira_payload_malformed(self):
+        payload = _jira_payload()
+        del payload["issue"]["fields"]["summary"]
+        with self.assertRaises(JiraPayloadMalformed) as caught:
+            JiraCollector().parse(payload)
+        self.assertEqual(caught.exception.failure_class, "JiraPayloadMalformed")
+        self.assertIn("summary", str(caught.exception))
+
+    def test_jira_changelog_missing(self):
+        payload = _jira_payload()
+        del payload["issue"]["changelog"]
+        with self.assertRaises(JiraChangelogMissing) as caught:
+            JiraCollector().parse(payload)
+        self.assertEqual(caught.exception.failure_class, "JiraChangelogMissing")
+        self.assertIn("changelog", str(caught.exception))
+        payload = _jira_payload()
+        histories = payload["issue"]["changelog"]["histories"]
+        payload["issue"]["changelog"]["histories"] = [
+            row for row in histories if row["items"][0]["field"] != "Watchers"
+        ]
+        payload["issue"]["changelog"]["total"] = len(payload["issue"]["changelog"]["histories"])
+        with self.assertRaises(JiraChangelogMissing) as caught:
+            JiraCollector().parse(payload)
+        self.assertIn("Noor Adel", str(caught.exception))
+
+    def test_jira_team_lookup_missing(self):
+        payload = _jira_payload()
+        del payload["team_lookup"]["account_sample_sasha"]
+        with self.assertRaises(JiraTeamLookupMissing) as caught:
+            JiraCollector().parse(payload)
+        self.assertEqual(caught.exception.failure_class, "JiraTeamLookupMissing")
+        self.assertIn("account_sample_sasha", str(caught.exception))
+        payload = _jira_payload()
+        del payload["team_lookup"]
+        with self.assertRaises(JiraTeamLookupMissing):
+            JiraCollector().parse(payload)
+
+    def test_jira_resolution_done_and_wont_do(self):
+        done = _append_jira_history(_jira_payload(), {
+            "field": "resolution",
+            "fieldtype": "jira",
+            "from": None,
+            "fromString": None,
+            "to": "10000",
+            "toString": "Done",
+        })
+        events = JiraCollector().parse(done)["artifacts"][0]["events"]
+        self.assertIn("done_declared", [event["type"] for event in events])
+        parked = _append_jira_history(_jira_payload(), {
+            "field": "resolution",
+            "fieldtype": "jira",
+            "from": None,
+            "fromString": None,
+            "to": "10001",
+            "toString": "Won't Do",
+        })
+        artifact = JiraCollector().parse(parked)["artifacts"][0]
+        self.assertTrue(artifact["wont_do"])
+        self.assertNotIn("done_declared", [event["type"] for event in artifact["events"]])
+
+    def test_jira_collector_offline_refuses_a_named_issue(self):
+        with patch.dict(os.environ, {"INTEGRATIONS_MODE": "offline"}, clear=False):
+            with patch("integrations.transport.http_json") as http:
+                with self.assertRaises(LiveConfigError) as caught:
+                    JiraCollector().collect("EX-JIRA-1", {}, as_of="2026-10-08")
+        http.assert_not_called()
+        self.assertIn("offline", str(caught.exception))
+
+    def test_jira_collector_live_read_is_mocked(self):
+        fixture = load("jira_lesson_issue.json")
+
+        def fake(url, **kwargs):
+            self.assertEqual(kwargs["method"], "GET")
+            self.assertTrue(kwargs["headers"]["Authorization"].startswith("Basic "))
+            if url.endswith("/comment"):
+                return 200, fixture["comments"]
+            if url.endswith("/watchers"):
+                return 200, fixture["watchers"]
+            self.assertIn("expand=changelog", url)
+            return 200, fixture["issue"]
+
+        env = {
+            "INTEGRATIONS_MODE": "live",
+            "JIRA_BASE_URL": "https://example.atlassian.net",
+            "JIRA_EMAIL": "dev@example.test",
+            "JIRA_API_TOKEN": "sample-token",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            with patch("integrations.transport.http_json", side_effect=fake) as http:
+                result = JiraCollector().collect(
+                    "EX-JIRA-1",
+                    fixture["team_lookup"],
+                    as_of=fixture["as_of"],
+                )
+        self.assertEqual([call.args[0] for call in http.call_args_list], [
+            "https://example.atlassian.net/rest/api/3/issue/EX-JIRA-1?expand=changelog",
+            "https://example.atlassian.net/rest/api/3/issue/EX-JIRA-1/comment",
+            "https://example.atlassian.net/rest/api/3/issue/EX-JIRA-1/watchers",
+        ])
+        import base64
+        decoded = base64.b64decode(
+            http.call_args_list[0].kwargs["headers"]["Authorization"].split(" ", 1)[1]
+        ).decode()
+        self.assertEqual(decoded, "dev@example.test:sample-token")
+        offline = JiraCollector().load_sample()
+        self.assertEqual(result["mode"], "live")
+        self.assertTrue(result["example"])
+        self.assertEqual(result["label"], "example data")
+        self.assertEqual(result["artifacts"], offline["artifacts"])
+        missing = dict(env)
+        del missing["JIRA_API_TOKEN"]
+        with patch.dict(os.environ, missing, clear=False):
+            os.environ.pop("JIRA_API_TOKEN", None)
+            with patch("integrations.transport.http_json") as http:
+                with self.assertRaises(LiveConfigError) as caught:
+                    JiraCollector().collect("EX-JIRA-1", fixture["team_lookup"], as_of=fixture["as_of"])
+        http.assert_not_called()
+        self.assertIn("JIRA_API_TOKEN", str(caught.exception))
+        with patch.dict(os.environ, env, clear=False):
+            with patch("integrations.transport.http_json") as http:
+                with self.assertRaises(JiraPayloadMalformed):
+                    JiraCollector().collect("", fixture["team_lookup"], as_of=fixture["as_of"])
+        http.assert_not_called()
+
+
+def _jira_payload():
+    return copy.deepcopy(load("jira_lesson_issue.json"))
+
+
+def _item(payload, field):
+    for history in payload["issue"]["changelog"]["histories"]:
+        if history["items"][0]["field"].lower() == field:
+            return history["items"][0]
+    raise AssertionError(field)
+
+
+def _append_jira_history(payload, item):
+    payload["issue"]["changelog"]["histories"].append({
+        "id": "20999",
+        "author": {"accountId": "account_sample_rowan", "displayName": "Rowan Hale", "active": True},
+        "created": "2026-10-06T09:00:00.000+0000",
+        "items": [item],
+    })
+    payload["issue"]["changelog"]["total"] = len(payload["issue"]["changelog"]["histories"])
+    return payload
 
 
 if __name__ == "__main__":

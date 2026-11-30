@@ -44,7 +44,7 @@ The [hosted demo](https://escalation-learning-harness.insightfulfeast.chatgpt.si
 | [systems-mapping.example.json](../systems-mapping.example.json) | Example of reading the same fields from tools an organization already uses. Not a live connection, and not a named company |
 | [assessment_golden.json](../assessment_golden.json), [test_harness.py](../test_harness.py), and [test_reliability.py](../test_reliability.py) | Golden assessment scenarios, workflow guards, and local HTTP failure/recovery cases |
 | [workflow_cases.json](../workflow_cases.json) and [workflow_eval.py](../workflow_eval.py) | Replay scorecard for incomplete proof, separate routing, and reopening after a confirmed repeat |
-| [integrations/](../integrations/) | Offline adapters for PagerDuty, Slack, ServiceNow, Salesforce, Pylon, and Jira. Writes stay proposed until approved. See [integrations.md](integrations.md). |
+| [integrations/](../integrations/) | Offline adapters for PagerDuty, Slack, ServiceNow, Salesforce, Pylon, and Jira. The Jira lesson collector defaults to a fixture. Writes stay proposed until approved. See [integrations.md](integrations.md). |
 | [agent/](../agent/) | Tool loop over the same harness and adapters. CI uses a scripted model. See [agent-harness.md](agent-harness.md). |
 
 ## Proposed production design
