@@ -19,7 +19,7 @@ A lesson moves through six stages. The same names are the statuses a deployment 
 | Verified | The evidence is checked and a person has signed off. |
 | Held | Verified, and the same confirmed mechanism has not come back for 30 days. |
 
-A separate [lesson attention](lesson-attention.md) schema records milestone and engagement events on these artifacts. It does not change the stages below, and it does not replace this scorecard.
+A separate [lesson attention](lesson-attention.md) schema records milestone and engagement events on these artifacts. It does not change the stages below, and it does not replace this scorecard. Example charts for that index are on the same page.
 
 A recurrence sets the lesson back to reopened. Verifying the revised proof closes it again and does not erase the repeat. The target for repeats on closed lessons is zero. Held is not "better than the baseline." It means the hold window passed with no recurrence.
 

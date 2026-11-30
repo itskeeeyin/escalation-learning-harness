@@ -1,0 +1,507 @@
+{
+  "example": true,
+  "label": "example data",
+  "stamp": "EXAMPLE DATA",
+  "disclaimer": "Invented events for a personal project. This is not a live score.",
+  "as_of": "2026-12-20",
+  "stall_days": 14,
+  "freshness_weight": 0.4,
+  "activity_weight": 0.3,
+  "engagement_weight": 0.3,
+  "scores_from": "lesson_metrics.score_attention",
+  "weekly_from": "lesson_metrics.score_artifact",
+  "scores": [
+    {
+      "artifact_id": "EX-ATT-1",
+      "scored": false,
+      "attention": null,
+      "freshness": null,
+      "activity_score": null,
+      "engagement_score": null,
+      "stalled": false,
+      "done": true,
+      "state": "Held",
+      "days_since_milestone": 38,
+      "activity_count": 2,
+      "team_count": 3,
+      "new_collaborators": 2,
+      "example": true,
+      "title": "Example: discard warning was easy to miss",
+      "team": "Support",
+      "wont_do": false,
+      "lifecycle": "held"
+    },
+    {
+      "artifact_id": "EX-ATT-2",
+      "scored": true,
+      "attention": 6.75,
+      "freshness": 0.0,
+      "activity_score": 12.5,
+      "engagement_score": 10.0,
+      "stalled": true,
+      "done": false,
+      "state": "In progress",
+      "days_since_milestone": 48,
+      "activity_count": 1,
+      "team_count": 1,
+      "new_collaborators": 0,
+      "example": true,
+      "title": "Example: hardware check still waiting",
+      "team": "Data center / hardware operations",
+      "wont_do": false,
+      "lifecycle": "routed"
+    },
+    {
+      "artifact_id": "EX-ATT-3",
+      "scored": true,
+      "attention": 6.75,
+      "freshness": 0.0,
+      "activity_score": 12.5,
+      "engagement_score": 10.0,
+      "stalled": false,
+      "done": false,
+      "state": "Opened",
+      "days_since_milestone": 18,
+      "activity_count": 1,
+      "team_count": 1,
+      "new_collaborators": 0,
+      "example": true,
+      "title": "Example: pattern left with the architects",
+      "team": "Solutions Architects",
+      "wont_do": true,
+      "lifecycle": "created"
+    },
+    {
+      "artifact_id": "EX-ATT-4",
+      "scored": true,
+      "attention": 17.25,
+      "freshness": 0.0,
+      "activity_score": 12.5,
+      "engagement_score": 45.0,
+      "stalled": true,
+      "done": false,
+      "state": "In progress",
+      "days_since_milestone": 90,
+      "activity_count": 1,
+      "team_count": 2,
+      "new_collaborators": 1,
+      "example": true,
+      "title": "Example: field check came back during the hold",
+      "team": "Field / professional services engineers",
+      "wont_do": false,
+      "lifecycle": "routed"
+    }
+  ],
+  "weekly": [
+    {
+      "week_ending": "2026-09-06",
+      "week_start": "2026-08-31",
+      "gap": "later milestone still ahead",
+      "milestone_events": 5,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 0,
+      "stalled_artifacts": 0,
+      "mean_freshness": null,
+      "mean_activity_score": null,
+      "mean_engagement_score": null,
+      "mean_attention": null,
+      "scored_artifact_ids": [],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-09-13",
+      "week_start": "2026-09-07",
+      "gap": "later milestone still ahead",
+      "milestone_events": 5,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 0,
+      "stalled_artifacts": 0,
+      "mean_freshness": null,
+      "mean_activity_score": null,
+      "mean_engagement_score": null,
+      "mean_attention": null,
+      "scored_artifact_ids": [],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-09-20",
+      "week_start": "2026-09-14",
+      "gap": "later milestone still ahead",
+      "milestone_events": 1,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 0,
+      "stalled_artifacts": 0,
+      "mean_freshness": null,
+      "mean_activity_score": null,
+      "mean_engagement_score": null,
+      "mean_attention": null,
+      "scored_artifact_ids": [],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-09-27",
+      "week_start": "2026-09-21",
+      "gap": "scored",
+      "milestone_events": 1,
+      "activity_events": 1,
+      "new_collaborators": 1,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 0,
+      "mean_freshness": 57.1429,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 40.1071,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-10-04",
+      "week_start": "2026-09-28",
+      "gap": "scored",
+      "milestone_events": 5,
+      "activity_events": 1,
+      "new_collaborators": 1,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 0,
+      "mean_freshness": 7.1429,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 20.1071,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-10-11",
+      "week_start": "2026-10-05",
+      "gap": "scored",
+      "milestone_events": 3,
+      "activity_events": 1,
+      "new_collaborators": 1,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 1,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 17.25,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-10-18",
+      "week_start": "2026-10-12",
+      "gap": "scored",
+      "milestone_events": 2,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 1,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 17.25,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-10-25",
+      "week_start": "2026-10-19",
+      "gap": "scored",
+      "milestone_events": 0,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 1,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 17.25,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-11-01",
+      "week_start": "2026-10-26",
+      "gap": "scored",
+      "milestone_events": 1,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 1,
+      "stalled_artifacts": 1,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 45.0,
+      "mean_attention": 17.25,
+      "scored_artifact_ids": [
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-2",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-11-08",
+      "week_start": "2026-11-02",
+      "gap": "scored",
+      "milestone_events": 2,
+      "activity_events": 1,
+      "new_collaborators": 0,
+      "scored_artifacts": 2,
+      "stalled_artifacts": 1,
+      "mean_freshness": 28.5714,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 27.5,
+      "mean_attention": 23.4286,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-1",
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": []
+    },
+    {
+      "week_ending": "2026-11-15",
+      "week_start": "2026-11-09",
+      "gap": "scored",
+      "milestone_events": 1,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 2,
+      "stalled_artifacts": 1,
+      "mean_freshness": 3.5714,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 27.5,
+      "mean_attention": 13.4286,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    },
+    {
+      "week_ending": "2026-11-22",
+      "week_start": "2026-11-16",
+      "gap": "scored",
+      "milestone_events": 0,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 2,
+      "stalled_artifacts": 2,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 27.5,
+      "mean_attention": 12.0,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    },
+    {
+      "week_ending": "2026-11-29",
+      "week_start": "2026-11-23",
+      "gap": "scored",
+      "milestone_events": 0,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 2,
+      "stalled_artifacts": 2,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 27.5,
+      "mean_attention": 12.0,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [
+        "EX-ATT-3"
+      ],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    },
+    {
+      "week_ending": "2026-12-06",
+      "week_start": "2026-11-30",
+      "gap": "scored",
+      "milestone_events": 2,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 3,
+      "stalled_artifacts": 2,
+      "mean_freshness": 23.8095,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 21.6667,
+      "mean_attention": 19.7738,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    },
+    {
+      "week_ending": "2026-12-13",
+      "week_start": "2026-12-07",
+      "gap": "scored",
+      "milestone_events": 0,
+      "activity_events": 0,
+      "new_collaborators": 0,
+      "scored_artifacts": 3,
+      "stalled_artifacts": 2,
+      "mean_freshness": 7.1429,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 21.6667,
+      "mean_attention": 13.1071,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    },
+    {
+      "week_ending": "2026-12-20",
+      "week_start": "2026-12-14",
+      "gap": "scored",
+      "milestone_events": 0,
+      "activity_events": 1,
+      "new_collaborators": 0,
+      "scored_artifacts": 3,
+      "stalled_artifacts": 2,
+      "mean_freshness": 0.0,
+      "mean_activity_score": 12.5,
+      "mean_engagement_score": 21.6667,
+      "mean_attention": 10.25,
+      "scored_artifact_ids": [
+        "EX-ATT-2",
+        "EX-ATT-3",
+        "EX-ATT-4"
+      ],
+      "waiting_artifact_ids": [],
+      "unscored_artifact_ids": [
+        "EX-ATT-1"
+      ]
+    }
+  ],
+  "stalled": [
+    {
+      "artifact_id": "EX-ATT-2",
+      "scored": true,
+      "attention": 6.75,
+      "freshness": 0.0,
+      "activity_score": 12.5,
+      "engagement_score": 10.0,
+      "stalled": true,
+      "done": false,
+      "state": "In progress",
+      "days_since_milestone": 48,
+      "activity_count": 1,
+      "team_count": 1,
+      "new_collaborators": 0,
+      "example": true,
+      "title": "Example: hardware check still waiting",
+      "team": "Data center / hardware operations",
+      "wont_do": false,
+      "lifecycle": "routed"
+    },
+    {
+      "artifact_id": "EX-ATT-4",
+      "scored": true,
+      "attention": 17.25,
+      "freshness": 0.0,
+      "activity_score": 12.5,
+      "engagement_score": 45.0,
+      "stalled": true,
+      "done": false,
+      "state": "In progress",
+      "days_since_milestone": 90,
+      "activity_count": 1,
+      "team_count": 2,
+      "new_collaborators": 1,
+      "example": true,
+      "title": "Example: field check came back during the hold",
+      "team": "Field / professional services engineers",
+      "wont_do": false,
+      "lifecycle": "routed"
+    }
+  ]
+}

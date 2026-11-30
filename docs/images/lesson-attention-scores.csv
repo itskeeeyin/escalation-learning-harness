@@ -1,0 +1,5 @@
+artifact_id,title,state,team,lifecycle,wont_do,scored,attention,freshness,activity_score,engagement_score,stalled,done,days_since_milestone,activity_count,team_count,new_collaborators,example
+EX-ATT-1,Example: discard warning was easy to miss,Held,Support,held,false,false,,,,,false,true,38,2,3,2,true
+EX-ATT-2,Example: hardware check still waiting,In progress,Data center / hardware operations,routed,false,true,6.75,0,12.5,10,true,false,48,1,1,0,true
+EX-ATT-3,Example: pattern left with the architects,Opened,Solutions Architects,created,true,true,6.75,0,12.5,10,false,false,18,1,1,0,true
+EX-ATT-4,Example: field check came back during the hold,In progress,Field / professional services engineers,routed,false,true,17.25,0,12.5,45,true,false,90,1,2,1,true
