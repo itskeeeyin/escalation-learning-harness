@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import os
 import subprocess
 import sys
@@ -96,10 +97,17 @@ class LessonVelocityChartTests(unittest.TestCase):
         self.assertIn("docs/lesson-velocity.md", readme)
         self.assertIn("lesson-velocity.md", influence)
         self.assertIn("lesson-velocity-formula.png", velocity)
-        self.assertIn("lesson-velocity-formula.png", readme)
+        attention = (ROOT / "docs" / "lesson-attention.md").read_text(encoding="utf-8")
+        self.assertIn("lesson-velocity-formula.png", attention)
         overview = ROOT / "docs" / "images" / "lesson-velocity-formula.png"
         self.assertTrue(overview.is_file())
         self.assertGreater(overview.stat().st_size, 20000)
+        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
+        self.assertTrue(
+            any("lesson-velocity-formula.png" in tag for tag in tags),
+            "README should show lesson-velocity-formula.png as a 240px thumbnail",
+        )
+        self.assertNotIn("![Example lesson velocity", readme)
         lowered = velocity.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)

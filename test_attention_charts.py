@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import json
 import os
 import subprocess
@@ -205,10 +206,18 @@ class LessonAttentionChartTests(unittest.TestCase):
         self.assertIn("score_attention", attention)
         self.assertIn("score_artifact", attention)
         self.assertIn("lesson-attention-lifecycle.png", attention)
-        self.assertIn("lesson-attention-lifecycle.png", readme)
+        self.assertIn("lesson-velocity-formula.png", attention)
+        self.assertIn("## Stall rule", attention)
+        self.assertIn("is_stalled", attention)
         overview = ROOT / "docs" / "images" / "lesson-attention-lifecycle.png"
         self.assertTrue(overview.is_file())
         self.assertGreater(overview.stat().st_size, 20000)
+        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
+        self.assertTrue(
+            any("lesson-attention-lifecycle.png" in tag for tag in tags),
+            "README should show lesson-attention-lifecycle.png as a 240px thumbnail",
+        )
+        self.assertNotIn("![Example lesson attention", readme)
         lowered = attention.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)

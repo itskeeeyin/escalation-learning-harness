@@ -1,10 +1,45 @@
 # Escalation Learning Harness
 
-[Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site) in your browser. No account or installation required. The same case is also on the [Streamlit demo](https://escalation-learning-harness-ipqc6wimjb3kqghlzlgduj.streamlit.app).
+**Start here:** [Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) first, then the [scenarios](#scenarios) below. No account or installation required.
 
-A runnable demo that follows a critical customer escalation from the first report to customer recovery, then turns the evidence into corrective and preventive actions. The learning record closes after team owners verify their actions and an executive sponsor reviews the residual risk.
+This project is a runnable demo of a fictional customer escalation, from the first report through recovery and verified follow-up.
+It exists so the path from a single case to lessons, owners, and preventive action can be walked in a browser, with evidence and decisions kept in the open.
+The evidence is synthetic, and this is an ongoing personal project, not a production service.
 
 ![Escalation learning loop with evidence inputs, reviewer decisions, verified outputs, and a proposed production feedback loop](docs/images/learning-loop.svg)
+
+## Scenarios
+
+Two example write-ups sit beside the interactive case. The figures are example data, and the customers in them are invented.
+
+| | What it covers | |
+| --- | --- | --- |
+| <img width="240" alt="Example lesson attention: the created-to-held lifecycle, the 30-day hold, and the 14-day stall rule. Stamped EXAMPLE DATA." src="docs/images/lesson-attention-lifecycle.png"> <img width="240" alt="Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes. Stamped EXAMPLE DATA." src="docs/images/lesson-velocity-formula.png"> | **Lesson attention.** An example index that shows when a lesson stalls, and how long a verified lesson takes to become a measured customer outcome. | [Read more](docs/lesson-attention.md) |
+| <img width="240" alt="Example swimlane of the escalation lane and the incident lane, with the handoff point. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-swimlane.png"> <img width="240" alt="Example weekly funnel from tickets to escalations to incidents, highlighting cases that still need pattern review. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-funnel.png"> | **Escalation to incident.** A one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. | [Read more](docs/escalation-to-incident.md) |
+
+Regenerate the figures with `python3 scripts/make_attention_charts.py`, `python3 scripts/make_charts.py`, and `python3 scripts/make_escalation_to_incident_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
+
+<details>
+<summary>Why exportable JSON</summary>
+
+The hosted demo's **Export JSON** button saves the current decision record as `{case_id}-learning-record.json`. After the Measure step, that file includes each lesson, its owner team, lifecycle dates, recurrence, and whether it held, plus `scorecard.inputs`, so the scorecard figures can be recalculated from the file.
+
+Lesson attention has its own example files. `examples/lesson-attention.example.json` is the event stream. `lesson_metrics.score_attention` reads that file and records the stalled flags and the index. The checked-in `docs/images/lesson-attention.json` is that scored snapshot, so the stall rule can be run again from the raw events.
+
+A saved file is a point-in-time record. Keeping two exports lets you compare lesson states, held counts, or stalled counts later. The same checked-in files are fixed inputs for the tests in this repository. The format is ordinary JSON, so another tool — a spreadsheet, a dashboard, a ticketing system, or a Slack workflow — can read the fields without retyping them. This project does not send the file to those tools, and it does not depend on one of them.
+
+[How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and an [example systems mapping](systems-mapping.example.json) for reading the same fields from tools an organization already uses. That mapping names a common stack. It does not name a target organization. A planned handoff of verified lessons into Runbook Copilot is described there and is not built.
+
+</details>
+
+<details>
+<summary>Stall rule and attention math</summary>
+
+`lesson_metrics.is_stalled` flags a lesson that is open (not Done, not Held), not marked won't-do, and 14 or more days past its last milestone. The hold after verification is 30 days.
+
+The example attention index is `0.4 × freshness + 0.3 × activity score + 0.3 × engagement score`, clamped to 0–100. Freshness is 100 on the day of the last milestone and falls in a straight line to 0 at the 14-day stall line. These figures are example data, not a live score. The full write-up, including the lifecycle and velocity figures, is in [Lesson attention](docs/lesson-attention.md).
+
+</details>
 
 The demo replays a fictional assessment-template discard and a separate launch-picker lookalike. The evidence is synthetic, and a single browser session role-plays the people making decisions. The hosted replay keeps decisions in your browser tab and requires no account or API key. Decisions made after the recorded Foundry runs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -46,31 +81,7 @@ After the learning record closes, the Measure step opens an influence scorecard.
 
 The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
 
-The same example quarter can be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome, which open lessons are worth the effort, and how that wait differs by owner team. The charts are example data. [Lesson velocity](docs/lesson-velocity.md) is the write-up. Regenerate the images with `python3 scripts/make_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
-
-![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)
-
-Lesson attention is a separate example index on invented milestone and engagement events. Its charts are a portfolio view, a weekly series, and the artifacts that have stalled. [Lesson attention](docs/lesson-attention.md) is the write-up. Regenerate them with `python3 scripts/make_attention_charts.py`. The index is example data, not a live score.
-
-![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
-
-## From a single escalation to an incident
-
-A separate example follows a one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. The figures are example data. [Escalation to incident](docs/escalation-to-incident.md) is the write-up. Regenerate the images with `python3 scripts/make_escalation_to_incident_charts.py`.
-
-![Example swimlane of the escalation lane and the incident lane, with the handoff point and the time to detect the pattern. Stamped example data.](docs/images/escalation-to-incident-swimlane.png)
-
-![Example weekly funnel from tickets to escalations to incidents, highlighting the escalations that still need pattern review. Stamped example data.](docs/images/escalation-to-incident-funnel.png)
-
-## Why exportable JSON
-
-The hosted demo's **Export JSON** button saves the current decision record as `{case_id}-learning-record.json`. After the Measure step, that file includes each lesson, its owner team, lifecycle dates, recurrence, and whether it held, plus `scorecard.inputs`, so the scorecard figures can be recalculated from the file.
-
-Lesson attention has its own example files. `examples/lesson-attention.example.json` is the event stream. `lesson_metrics.score_attention` reads that file and records the stalled flags and the index. The checked-in `docs/images/lesson-attention.json` is that scored snapshot, so the stall rule can be run again from the raw events.
-
-A saved file is a point-in-time record. Keeping two exports lets you compare lesson states, held counts, or stalled counts later. The same checked-in files are fixed inputs for the tests in this repository. The format is ordinary JSON, so another tool — a spreadsheet, a dashboard, a ticketing system, or a Slack workflow — can read the fields without retyping them. This project does not send the file to those tools, and it does not depend on one of them.
-
-[How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and an [example systems mapping](systems-mapping.example.json) for reading the same fields from tools an organization already uses. That mapping names a common stack. It does not name a target organization. A planned handoff of verified lessons into Runbook Copilot is described there and is not built.
+The same example quarter can be read as lesson velocity and as lesson attention. Those charts are example data. [Lesson velocity](docs/lesson-velocity.md) and [Lesson attention](docs/lesson-attention.md) are the write-ups.
 
 ## Benefits and boundaries
 
