@@ -1,9 +1,13 @@
+import json
 import unittest
+from pathlib import Path
 
 from lesson_events import HandoffTeamMismatch, UnknownHandoffFunction, load_attention
 from lesson_metrics import (
     HANDOFF_TEAMS, AttentionConfig, AttentionConfigInvalid, AttentionInputInvalid,
-    freshness, score_example,
+    FirstReportTimestampMissing, IncidentDeclaredBeforeFirstReport,
+    IncidentDeclaredTimestampMissing, PatternDetectInputInvalid,
+    freshness, score_example, time_to_detect_pattern,
 )
 from test_lesson_events import load_attention_from, _payload
 
@@ -112,6 +116,104 @@ class AttentionMathTests(unittest.TestCase):
             load_attention_from(payload)
         self.assertIn("Training", str(caught.exception))
         self.assertEqual(caught.exception.failure_class, "HandoffTeamMismatch")
+
+
+ROOT = Path(__file__).resolve().parent
+EXAMPLE = ROOT / "examples" / "escalation-to-incident.example.json"
+BANNED = (
+    "interview",
+    "hiring manager",
+    "hiring-manager",
+    "job search",
+    "job-search",
+    "recruiter",
+    "how i'd",
+    "how i would",
+    "crusoe",
+)
+
+
+def _example_payload():
+    return json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+
+class TimeToDetectPatternTests(unittest.TestCase):
+    def test_example_inc_441_is_8h_21m(self):
+        result = time_to_detect_pattern()
+        self.assertEqual(result.incident_id, "INC-441")
+        self.assertEqual(result.first_report_ticket, "TCK-18421")
+        self.assertEqual(result.first_report_at, "2026-11-16T08:14:00-08:00")
+        self.assertEqual(result.incident_declared_at, "2026-11-16T16:35:00-08:00")
+        self.assertEqual(result.minutes, 501)
+        self.assertEqual(result.label, "8h 21m")
+        self.assertTrue(result.as_dict()["example"])
+        recorded = _example_payload()["time_to_detect_pattern"]
+        self.assertEqual(result.minutes, recorded["minutes"])
+        self.assertEqual(result.label, recorded["label"])
+        self.assertEqual(result, time_to_detect_pattern(EXAMPLE, incident_id="INC-441"))
+        self.assertEqual(result, time_to_detect_pattern(_example_payload()))
+
+    def test_unlinked_earlier_ticket_is_not_the_first_report(self):
+        payload = _example_payload()
+        earlier = next(ticket for ticket in payload["tickets"] if ticket["id"] == "TCK-18390")
+        self.assertEqual(earlier["opened_at"], "2026-11-15T19:40:00-08:00")
+        self.assertIsNone(earlier["linked_incident"])
+        result = time_to_detect_pattern(payload)
+        self.assertEqual(result.first_report_ticket, "TCK-18421")
+        self.assertEqual(result.label, "8h 21m")
+
+    def test_missing_first_report_timestamp(self):
+        payload = _example_payload()
+        payload["tickets"] = [
+            ticket for ticket in payload["tickets"] if ticket.get("linked_incident") != "INC-441"
+            and ticket["id"] not in payload["incident"]["child_tickets"]
+        ]
+        with self.assertRaises(FirstReportTimestampMissing) as caught:
+            time_to_detect_pattern(payload)
+        self.assertEqual(caught.exception.failure_class, "FirstReportTimestampMissing")
+        self.assertIn("first-report timestamp", str(caught.exception))
+
+        payload = _example_payload()
+        for ticket in payload["tickets"]:
+            if ticket["id"] == "TCK-18421":
+                ticket["opened_at"] = None
+        with self.assertRaises(FirstReportTimestampMissing) as blank:
+            time_to_detect_pattern(payload)
+        self.assertEqual(blank.exception.failure_class, "FirstReportTimestampMissing")
+
+    def test_missing_declaration_timestamp(self):
+        payload = _example_payload()
+        payload["incident"]["declared_at"] = None
+        with self.assertRaises(IncidentDeclaredTimestampMissing) as caught:
+            time_to_detect_pattern(payload)
+        self.assertEqual(caught.exception.failure_class, "IncidentDeclaredTimestampMissing")
+        self.assertIn("incident-declared timestamp", str(caught.exception))
+
+    def test_declaration_before_first_report(self):
+        payload = _example_payload()
+        payload["incident"]["declared_at"] = "2026-11-16T07:00:00-08:00"
+        with self.assertRaises(IncidentDeclaredBeforeFirstReport) as caught:
+            time_to_detect_pattern(payload)
+        self.assertEqual(caught.exception.failure_class, "IncidentDeclaredBeforeFirstReport")
+        self.assertIn("before the first customer report", str(caught.exception))
+
+    def test_unlabeled_or_missing_input(self):
+        payload = _example_payload()
+        payload["stamp"] = "live"
+        with self.assertRaises(PatternDetectInputInvalid) as unlabeled:
+            time_to_detect_pattern(payload)
+        self.assertEqual(unlabeled.exception.failure_class, "PatternDetectInputInvalid")
+        self.assertIn("EXAMPLE DATA", str(unlabeled.exception))
+        with self.assertRaises(PatternDetectInputInvalid) as missing:
+            time_to_detect_pattern(ROOT / "examples" / "missing-escalation-to-incident.json")
+        self.assertEqual(missing.exception.failure_class, "PatternDetectInputInvalid")
+        self.assertIn("not found", str(missing.exception))
+
+    def test_wording_stays_a_personal_project(self):
+        source = (ROOT / "lesson_metrics.py").read_text(encoding="utf-8")
+        lowered = source.lower()
+        for phrase in BANNED:
+            self.assertNotIn(phrase, lowered)
 
 
 if __name__ == "__main__":
