@@ -57,7 +57,7 @@ A bad weight, target, or date raises `AttentionConfigInvalid` or `AttentionInput
 
 ## Example file
 
-`examples/lesson-attention.example.json` is labeled example data. The people in it are invented. `lesson_events.load_attention` checks event types, required fields, team names, example labels, and order. Invalid input raises `UnknownEventType`, `EventMissingField`, `EventOutOfOrder`, `UnknownTeam`, or `ExampleLabelMissing`.
+`examples/lesson-attention.example.json` is labeled example data. The people in it are invented. It is the event stream. `lesson_events.load_attention` checks event types, required fields, team names, example labels, and order. Invalid input raises `UnknownEventType`, `EventMissingField`, `EventOutOfOrder`, `UnknownTeam`, or `ExampleLabelMissing`. `lesson_metrics.score_attention` reads that file and records the stalled flags and the index. The checked-in [lesson-attention.json](images/lesson-attention.json) is that scored snapshot, so the stall rule can be run again from the raw events.
 
 ## Graph export
 

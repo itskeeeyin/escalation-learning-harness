@@ -199,7 +199,8 @@ class LessonAttentionChartTests(unittest.TestCase):
         for name in CHARTS:
             self.assertIn(name, attention)
         self.assertIn("scripts/make_attention_charts.py", attention)
-        self.assertIn("scripts/make_attention_charts.py", readme)
+        self.assertNotIn("scripts/make_attention_charts.py", readme)
+        self.assertNotIn("requirements-dev.txt", readme)
         self.assertIn("lesson-attention-scores.csv", attention)
         self.assertIn("lesson-attention.json", attention)
         self.assertIn("lesson-attention.md", influence)

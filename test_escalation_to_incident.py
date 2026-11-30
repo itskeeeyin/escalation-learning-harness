@@ -127,7 +127,6 @@ class EscalationToIncidentTests(unittest.TestCase):
         self.assertNotIn("![Example swimlane", readme)
         self.assertNotIn("![Example weekly funnel", readme)
         self.assertIn("scripts/make_escalation_to_incident_charts.py", doc)
-        self.assertIn("scripts/make_escalation_to_incident_charts.py", readme)
         self.assertIn("docs/escalation-to-incident.md", readme)
         self.assertIn("examples/escalation-to-incident.example.json", doc)
         for phase in PHASES:
@@ -138,11 +137,14 @@ class EscalationToIncidentTests(unittest.TestCase):
         self.assertIn("8h 21m", doc)
         self.assertIn("EXAMPLE DATA", doc.upper())
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        start = readme.index("## Scenarios")
+        start = readme.index("## Escalation or incident? How one becomes the other")
         end = readme.index("## Walk the case")
         new_readme = readme[start:end]
-        self.assertIn("Why exportable JSON", readme)
-        self.assertIn("<details>", readme)
+        influence = (ROOT / "docs" / "measuring-influence.md").read_text(encoding="utf-8")
+        self.assertIn("{case_id}-learning-record.json", influence)
+        self.assertIn("ordinary JSON", influence)
+        self.assertNotIn("Why exportable JSON", readme)
+        self.assertNotIn("<details>", readme)
         for label, body in (
             (DOCS.name, DOCS.read_text(encoding="utf-8")),
             (EXAMPLE.name, EXAMPLE.read_text(encoding="utf-8")),

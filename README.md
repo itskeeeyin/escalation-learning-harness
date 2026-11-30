@@ -1,6 +1,6 @@
 # Escalation Learning Harness
 
-**Start here:** [Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) first, then [how lessons are measured](#how-lessons-are-measured-velocity-and-attention) and the [scenarios](#scenarios) below. No account or installation required.
+**Start here:** [Open the live demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) first, then [how lessons are measured](#how-lessons-are-measured-velocity-and-attention) and the [escalation or incident](#escalation-or-incident-how-one-becomes-the-other) section below. No account or installation required.
 
 This project is a runnable demo of a fictional customer escalation, from the first report through recovery and verified follow-up.
 It exists so the path from a single case to lessons, owners, and preventive action can be walked in a browser, with evidence and decisions kept in the open.
@@ -22,48 +22,25 @@ After the learning record closes, the Measure step opens an influence scorecard.
 
 The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
 
-The velocity and attention charts above are example data. Regenerate them with `python3 scripts/make_charts.py` and `python3 scripts/make_attention_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
-
 ![Escalation learning loop with evidence inputs, reviewer decisions, verified outputs, and a proposed production feedback loop](docs/images/learning-loop.svg)
 
-## Scenarios
+## Escalation or incident? How one becomes the other
 
-Two example write-ups sit beside the interactive case. The figures are example data, and the customers in them are invented.
+An escalation and an incident are not the same thing. The table below is the distinction used in this project. The figures that follow are example data, and the customers in them are invented.
+
+| | What it is | Who owns it |
+| --- | --- | --- |
+| **Escalation** | One customer's issue, raised above normal support because of impact, urgency, or account risk. | The escalation manager: evidence capture, customer communications, and executive updates. |
+| **Incident** | A service-affecting problem that hits multiple customers or shared infrastructure, and is formally declared. | Incident management: restoration, the incident bridge, the status page, and broad communications. |
+
+The handoff is triggered by two or more unrelated customers with the same signature, or by confirmed shared-infra evidence (same firmware, region, release, or GPU type). Child tickets are linked to the parent incident. The escalation manager stays on the case for key-account impact intake and executive updates.
+
+Two example write-ups sit beside the interactive case.
 
 | | What it covers | |
 | --- | --- | --- |
 | | **Lesson attention.** An example index that shows when a lesson stalls, and how long a verified lesson takes to become a measured customer outcome. | [Read more](docs/lesson-attention.md) |
 | <img width="240" alt="Example swimlane of the escalation lane and the incident lane, with the handoff point. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-swimlane.png"> <img width="240" alt="Example weekly funnel from tickets to escalations to incidents, highlighting cases that still need pattern review. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-funnel.png"> | **Escalation to incident.** A one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. | [Read more](docs/escalation-to-incident.md) |
-
-Regenerate the figures with `python3 scripts/make_attention_charts.py`, `python3 scripts/make_charts.py`, and `python3 scripts/make_escalation_to_incident_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
-
-<details>
-<summary>Why exportable JSON</summary>
-
-The hosted demo's **Export JSON** button saves the current decision record as `{case_id}-learning-record.json`. After the Measure step, that file includes each lesson, its owner team, lifecycle dates, recurrence, and whether it held, plus `scorecard.inputs`, so the scorecard figures can be recalculated from the file.
-
-Lesson attention has its own example files. `examples/lesson-attention.example.json` is the event stream. `lesson_metrics.score_attention` reads that file and records the stalled flags and the index. The checked-in `docs/images/lesson-attention.json` is that scored snapshot, so the stall rule can be run again from the raw events.
-
-A saved file is a point-in-time record. Keeping two exports lets you compare lesson states, held counts, or stalled counts later. The same checked-in files are fixed inputs for the tests in this repository. The format is ordinary JSON, so another tool — a spreadsheet, a dashboard, a ticketing system, or a Slack workflow — can read the fields without retyping them. This project does not send the file to those tools, and it does not depend on one of them.
-
-[How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and an [example systems mapping](systems-mapping.example.json) for reading the same fields from tools an organization already uses. That mapping names a common stack. It does not name a target organization. A planned handoff of verified lessons into Runbook Copilot is described there and is not built.
-
-</details>
-
-<details>
-<summary>Stall rule and attention math</summary>
-
-`lesson_metrics.is_stalled` flags a lesson that is open (not Done, not Held), not marked won't-do, and 14 or more days past its last milestone. The hold after verification is 30 days.
-
-The example attention index is `0.4 × freshness + 0.3 × activity score + 0.3 × engagement score`, clamped to 0–100. Freshness is 100 on the day of the last milestone and falls in a straight line to 0 at the 14-day stall line. These figures are example data, not a live score. The full write-up, including the lifecycle and velocity figures, is in [Lesson attention](docs/lesson-attention.md).
-
-</details>
-
-The demo replays a fictional assessment-template discard and a separate launch-picker lookalike. The evidence is synthetic, and a single browser session role-plays the people making decisions. The hosted replay keeps decisions in your browser tab and requires no account or API key. Decisions made after the recorded Foundry runs are in [docs/DECISIONS.md](docs/DECISIONS.md).
-
-A second page replays a recorded agent trace; the agent isn't called in the visitor's browser; the interactive case walk is unchanged. Each tool step on that trace shows the decision that selected it. When a maintainer has committed `traces/live/esc-1042-foundry.json`, the same page can also select that recorded Foundry run. The file on the page is a third fictional ESC-1042 recording: the small model omitted confidence on every turn, so the large model answered all 25 turns, cost $0.1163, and it stopped as `WrongCaseType` when `start_lookalike` was called on the ESC-1042 case. The live command is unchanged. `traces/live/esc-1042-foundry-run2.json` is the earlier $0.0034 run that stopped as `RepeatedGateLoop` after four parallel reads used case evidence ids. `traces/live/esc-1042-foundry-run1.json` is the small-model-only run that cost $0.0044 and stopped because the close gate held. The case walk does not change.
-
-This repository is a verified escalation workflow whose next tool can now be chosen by a model, with approval-gated writes, crash-safe resume, and CI that scores the steps on a scripted model.
 
 ## Walk the case
 
@@ -97,6 +74,7 @@ The escalation manager owns the case, confirms priority and recovery, approves t
 
 The replay demonstrates source-linked drafts, explicit recovery and closure decisions, and routing based on recurrence. The example reduction from **3 to 1 confirmed discards per 100 edits** is synthetic. A production pilot would measure repeat escalations, follow-up completion, and time to verified closure. The demo records a 30-day review commitment without scheduling it.
 
+- [How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and why the demo exports ordinary JSON.
 - [What changed and why](docs/iteration.md) compares the first release, review findings, and rerun results.
 - [Design notes](docs/design.md) describe inputs, outputs, code structure, and proposed production work.
 - [How this flow maps to ITIL 4 practices](docs/itil-mapping.md) names the incident, problem, known error, change, escalation, and measurement terms the demo is using. It is a mapping, not a certification or an adoption claim.
