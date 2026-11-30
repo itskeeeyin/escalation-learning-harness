@@ -4,6 +4,8 @@ A lesson counts when it changes something for the customer. This page is how to 
 
 All numbers, lessons, and charts on this page are example data. They are not the practice case, they are not a report of live escalations, and they are not results from any company.
 
+Who touched a lesson, and which handoff connected them, is a separate example. [Lesson attention](lesson-attention.md) writes those events as Cypher and GraphML and calculates centrality and communities in Python.
+
 The same charts are on [Measuring influence](measuring-influence.md). Regenerate them from [lesson-velocity.example.json](../examples/lesson-velocity.example.json):
 
 ```sh

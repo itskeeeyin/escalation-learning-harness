@@ -48,3 +48,43 @@ A bad weight, target, or date raises `AttentionConfigInvalid` or `AttentionInput
 ## Example file
 
 `examples/lesson-attention.example.json` is labeled example data. The people in it are invented. `lesson_events.load_attention` checks event types, required fields, team names, example labels, and order. Invalid input raises `UnknownEventType`, `EventMissingField`, `EventOutOfOrder`, `UnknownTeam`, or `ExampleLabelMissing`.
+
+## Graph export
+
+`lesson_graph` reads that loaded file and writes three text files: a Cypher script, a GraphML file, and a short analysis. Attention scores stay in `lesson_metrics`. The graph copies each handoff's function string and the team recorded on that event.
+
+The files are example data. The Cypher is a text export for a person to read. This project runs no graph server, including Neo4j, and the export opens no connection.
+
+| Node | What it is |
+| --- | --- |
+| Artifact | One lessons-learned artifact |
+| Person | A name on an event: actor, owner, mention, or watcher |
+| Team | The team recorded for that person on the event |
+| Function | The handoff's function string, kept even when two functions share a team |
+
+Each artifact node also carries the state, lifecycle, and the stalled, won't-do, and done flags already on the loaded record.
+
+| Relationship | From | To | When |
+| --- | --- | --- | --- |
+| `ACTED_ON` | person | artifact | a stored event |
+| `MEMBER_OF` | person | team | the team recorded for that person |
+| `OWNS` | person | artifact | `owner_assigned` |
+| `ASSIGNED` | person | person | the actor names a different owner |
+| `HANDED_TO` | artifact | function | `handoff` |
+| `CARRIED_BY` | function | team | the team on that handoff event |
+| `MENTIONED` | person | person | `mention` |
+| `WATCHES` | person | artifact | `watcher_added` |
+| `JOINED` | person | artifact | derived `collaborator_join` |
+| `LINKS` | artifact | artifact | `link_added` whose link is another artifact id in the same file |
+
+On `owner_assigned`, the team is the owner's team. The actor does not pick up that team from this event alone. A `link_added` value that is not an artifact id in the file stays off the graph. The stored event is still an `ACTED_ON` relationship.
+
+Centrality and communities use the undirected simple graph: one link when any relationship runs in either direction. Degree centrality is the number of neighbors divided by one less than the number of nodes. Betweenness is the share of shortest paths that pass through the node, from 0 to 1. Communities come from label propagation. Nodes are visited in sorted order, and a tie goes to the smaller label, so the same file yields the same groups. Connected components are reported beside the communities. On the checked-in example the simple graph falls into four components, one around each artifact.
+
+An unlabeled record raises `UnlabeledGraphRecord`. A missing actor, team, date, event id, or other field the export needs raises `GraphRecordIncomplete`. A repeated event id raises `DuplicateGraphEvent`. A value that is not text, a number, or a boolean raises `GraphValueUnexportable`. An empty file raises `EmptyLessonGraph`. Label propagation that does not settle raises `CommunityDidNotSettle`.
+
+```sh
+python3 -m lesson_graph --out /tmp/lesson-graph
+```
+
+That writes `lesson-graph.cypher`, `lesson-graph.graphml`, and `lesson-graph.analysis.json`. Each file says it is example data. The people in them are invented.
