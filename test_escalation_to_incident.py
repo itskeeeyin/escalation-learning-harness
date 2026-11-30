@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import json
 import os
 import subprocess
@@ -113,12 +114,18 @@ class EscalationToIncidentTests(unittest.TestCase):
     def test_docs_embed_the_charts_as_example_data(self):
         doc = DOCS.read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
         for name in CHARTS:
             self.assertIn(name, doc)
-            self.assertIn(name, readme)
             image = ROOT / "docs" / "images" / name
             self.assertTrue(image.is_file(), name)
             self.assertGreater(image.stat().st_size, 20000)
+            self.assertTrue(
+                any(name in tag for tag in tags),
+                f"README should show {name} as a 240px thumbnail",
+            )
+        self.assertNotIn("![Example swimlane", readme)
+        self.assertNotIn("![Example weekly funnel", readme)
         self.assertIn("scripts/make_escalation_to_incident_charts.py", doc)
         self.assertIn("scripts/make_escalation_to_incident_charts.py", readme)
         self.assertIn("docs/escalation-to-incident.md", readme)
@@ -131,9 +138,11 @@ class EscalationToIncidentTests(unittest.TestCase):
         self.assertIn("8h 21m", doc)
         self.assertIn("EXAMPLE DATA", doc.upper())
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        start = readme.index("## From a single escalation to an incident")
-        end = readme.index("## Why exportable JSON")
+        start = readme.index("## Scenarios")
+        end = readme.index("## Walk the case")
         new_readme = readme[start:end]
+        self.assertIn("Why exportable JSON", readme)
+        self.assertIn("<details>", readme)
         for label, body in (
             (DOCS.name, DOCS.read_text(encoding="utf-8")),
             (EXAMPLE.name, EXAMPLE.read_text(encoding="utf-8")),

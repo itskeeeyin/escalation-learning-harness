@@ -39,6 +39,14 @@ Done and Held artifacts are not scored.
 
 ![Example lifecycle from created to held, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](images/lesson-attention-lifecycle.png)
 
+## Stall rule
+
+`lesson_metrics.is_stalled` flags a lesson that is open (not Done, not Held), not marked won't-do, and 14 or more days past its last milestone. The hold after verification is 30 days. Stalled and won't-do remain flags, not states. These rules are example defaults. They are not a live score.
+
+The same example quarter can also be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome. The figure below is example data. [Lesson velocity](lesson-velocity.md) is the full write-up.
+
+![Example days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](images/lesson-velocity-formula.png)
+
 ## Example index
 
 `lesson_metrics` scores the other artifacts. Defaults are configurable: stall line 14 days, activity target 8, team target 5, new-collaborator target 2, weights 0.4 / 0.3 / 0.3.
