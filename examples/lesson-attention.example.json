@@ -1,0 +1,376 @@
+{
+  "example": true,
+  "label": "example data",
+  "disclaimer": "Invented people and synthetic dates for a personal project. Teams are the scorecard owner names. This is not a live lessons system and not a personal track record.",
+  "as_of": "2026-12-20",
+  "artifacts": [
+    {
+      "id": "EX-ATT-1",
+      "title": "Example: discard warning was easy to miss",
+      "example": true,
+      "label": "example data",
+      "wont_do": false,
+      "events": [
+        {
+          "id": "EX-ATT-1-e1",
+          "type": "problem_opened",
+          "at": "2026-10-01",
+          "team": "Engineering",
+          "actor": "Rowan Hale",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e2",
+          "type": "status_change",
+          "at": "2026-10-01",
+          "team": "Engineering",
+          "actor": "Rowan Hale",
+          "state": "Opened",
+          "lifecycle": "created",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e3",
+          "type": "owner_assigned",
+          "at": "2026-10-02",
+          "team": "Support",
+          "actor": "Rowan Hale",
+          "owner": "Quinn Ellis",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e4",
+          "type": "status_change",
+          "at": "2026-10-02",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "state": "In progress",
+          "lifecycle": "routed",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e5",
+          "type": "handoff",
+          "at": "2026-10-03",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "function": "Training",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e6",
+          "type": "comment",
+          "at": "2026-10-04",
+          "team": "Product management",
+          "actor": "Sasha Vale",
+          "text": "Example comment from another team.",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e7",
+          "type": "mention",
+          "at": "2026-10-05",
+          "team": "Product management",
+          "actor": "Sasha Vale",
+          "mentioned": "Morgan Ibarra",
+          "mentioned_team": "Product management",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e8",
+          "type": "status_change",
+          "at": "2026-10-06",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "state": "In progress",
+          "lifecycle": "accepted",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e9",
+          "type": "status_change",
+          "at": "2026-10-10",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "state": "In progress",
+          "lifecycle": "implemented",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e10",
+          "type": "evidence_attached",
+          "at": "2026-10-11",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "evidence_ref": "example:evidence/runbook-rehearsal",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e11",
+          "type": "status_change",
+          "at": "2026-10-12",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "state": "Done",
+          "lifecycle": "verified",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e12",
+          "type": "done_declared",
+          "at": "2026-10-12",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-1-e13",
+          "type": "status_change",
+          "at": "2026-11-12",
+          "team": "Support",
+          "actor": "Quinn Ellis",
+          "state": "Held",
+          "lifecycle": "held",
+          "example": true,
+          "label": "example data"
+        }
+      ]
+    },
+    {
+      "id": "EX-ATT-2",
+      "title": "Example: hardware check still waiting",
+      "example": true,
+      "label": "example data",
+      "wont_do": false,
+      "events": [
+        {
+          "id": "EX-ATT-2-e1",
+          "type": "status_change",
+          "at": "2026-11-01",
+          "team": "Data center / hardware operations",
+          "actor": "Casey Okonkwo",
+          "state": "Opened",
+          "lifecycle": "created",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-2-e2",
+          "type": "handoff",
+          "at": "2026-11-02",
+          "team": "Data center / hardware operations",
+          "actor": "Casey Okonkwo",
+          "function": "DC ops",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-2-e3",
+          "type": "status_change",
+          "at": "2026-11-02",
+          "team": "Data center / hardware operations",
+          "actor": "Casey Okonkwo",
+          "state": "In progress",
+          "lifecycle": "routed",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-2-e4",
+          "type": "worklog",
+          "at": "2026-11-03",
+          "team": "Data center / hardware operations",
+          "actor": "Casey Okonkwo",
+          "minutes": 30,
+          "example": true,
+          "label": "example data"
+        }
+      ]
+    },
+    {
+      "id": "EX-ATT-3",
+      "title": "Example: pattern left with the architects",
+      "example": true,
+      "label": "example data",
+      "wont_do": true,
+      "events": [
+        {
+          "id": "EX-ATT-3-e1",
+          "type": "status_change",
+          "at": "2026-12-01",
+          "team": "Solutions Architects",
+          "actor": "Avery North",
+          "state": "Opened",
+          "lifecycle": "created",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-3-e2",
+          "type": "handoff",
+          "at": "2026-12-02",
+          "team": "Solutions Architects",
+          "actor": "Avery North",
+          "function": "SAs",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-3-e3",
+          "type": "comment",
+          "at": "2026-12-18",
+          "team": "Solutions Architects",
+          "actor": "Avery North",
+          "text": "Example: this pattern will not be written up.",
+          "example": true,
+          "label": "example data"
+        }
+      ]
+    },
+    {
+      "id": "EX-ATT-4",
+      "title": "Example: field check came back during the hold",
+      "example": true,
+      "label": "example data",
+      "wont_do": false,
+      "events": [
+        {
+          "id": "EX-ATT-4-e1",
+          "type": "status_change",
+          "at": "2026-09-01",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "Opened",
+          "lifecycle": "created",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e2",
+          "type": "status_change",
+          "at": "2026-09-02",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "In progress",
+          "lifecycle": "routed",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e3",
+          "type": "handoff",
+          "at": "2026-09-03",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "function": "PS",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e4",
+          "type": "status_change",
+          "at": "2026-09-04",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "In progress",
+          "lifecycle": "accepted",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e5",
+          "type": "change_implemented",
+          "at": "2026-09-08",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e6",
+          "type": "status_change",
+          "at": "2026-09-09",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "In progress",
+          "lifecycle": "implemented",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e7",
+          "type": "evidence_attached",
+          "at": "2026-09-10",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "evidence_ref": "example:evidence/field-check",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e8",
+          "type": "status_change",
+          "at": "2026-09-11",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "Done",
+          "lifecycle": "verified",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e9",
+          "type": "done_declared",
+          "at": "2026-09-12",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e10",
+          "type": "recurrence_detected",
+          "at": "2026-09-20",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e11",
+          "type": "status_change",
+          "at": "2026-09-21",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "state": "In progress",
+          "lifecycle": "routed",
+          "example": true,
+          "label": "example data"
+        },
+        {
+          "id": "EX-ATT-4-e12",
+          "type": "watcher_added",
+          "at": "2026-09-22",
+          "team": "Customer Success",
+          "actor": "Noor Adel",
+          "watcher": "Noor Adel",
+          "watcher_team": "Customer Success",
+          "example": true,
+          "label": "example data"
+        }
+      ]
+    }
+  ]
+}
