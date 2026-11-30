@@ -114,9 +114,13 @@ This demo does not connect to any of those products. It computes the scorecard f
 
 On the Measure step, after the learning record closes, the scorecard is calculated from the decision record plus the example history in [measurement.json](../measurement.json). Confirming the repeat on report B moves the closed-lesson repeat off the target and adds one Template authoring escalation. Verifying the revised Engineering proof closes the lesson again and does not put the repeat back to zero. The Engineering row then shows the repeat, and the lesson is verified again rather than held.
 
-**Export JSON** writes the routing on each lesson: `owner_type`, `action_type`, `lifecycle`, `created_on`, `routed_on`, `accepted_on`, `accepted_link`, `implemented_on`, `verified_on`, `shipped_on`, `recurrence`, and `held`. Dates stay empty until that state is earned. `scorecard.inputs` is the example history and the quarter counts the math used, so the figures can be recalculated from the file.
+**Export JSON** writes the routing on each lesson: `owner_type`, `action_type`, `lifecycle`, `created_on`, `routed_on`, `accepted_on`, `accepted_link`, `implemented_on`, `verified_on`, `shipped_on`, `recurrence`, and `held`. Dates stay empty until that state is earned. `scorecard.inputs` is the example history and the quarter counts the math used, so the figures can be recalculated from the file. The hosted demo's button saves that record as `{case_id}-learning-record.json`.
+
+A saved file is a point-in-time record. Keeping two exports lets you compare lesson states, held counts, or stalled counts later. The same checked-in files are fixed inputs for the tests in this repository. The format is ordinary JSON, so another tool — a spreadsheet, a dashboard, a ticketing system, or a Slack workflow — can read the fields without retyping them. This project does not send the file to those tools, and it does not depend on one of them.
 
 The hosted replay still keeps that record in the browser tab. It does not ask for an account or an API key.
+
+Lesson attention has its own example files; those, and the scored snapshot used to rerun the stall rule, are in [Lesson attention](lesson-attention.md).
 
 ## How to read the scorecard
 

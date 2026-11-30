@@ -4,6 +4,12 @@ This page walks a fictional GPU cloud example: a one-off customer escalation tha
 
 All names, tickets, times, and counts on this page are example data. The customers are invented. This is not a report of live escalations, and it is not a production workflow.
 
+## Escalation or incident? How one becomes the other
+
+An escalation and an incident are not the same thing. An escalation is one customer's issue, raised above normal support because of impact, urgency, or account risk. The escalation manager owns it: evidence capture, customer communications, and executive updates. An incident is a service-affecting problem that hits multiple customers or shared infrastructure, and is formally declared. Incident management owns restoration, the incident bridge, the status page, and broad communications.
+
+The handoff is triggered by two or more unrelated customers with the same signature, or by confirmed shared-infra evidence (same firmware, region, release, or GPU type). Child tickets are linked to the parent incident. The escalation manager stays on the case for key-account impact intake and executive updates.
+
 ![Example swimlane of the escalation lane and the incident lane, with the handoff point and the time to detect the pattern. Stamped example data.](images/escalation-to-incident-swimlane.png)
 
 ![Example weekly funnel from tickets to escalations to incidents, highlighting the escalations that still need pattern review. Stamped example data.](images/escalation-to-incident-funnel.png)
