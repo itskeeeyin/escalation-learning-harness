@@ -11,6 +11,7 @@
 | Workflow replay scorecard | 3 | Incomplete proof and resubmission, separate routing for a launch-picker lookalike, and reopening and reclosing after a confirmed repeat |
 | Agent trajectories | 7 | Scripted happy path for ESC-1042, write before approval, close before effectiveness, lookalike ESC-1043, resume, corrupt checkpoint, and the published step cap |
 | Lesson velocity charts | 4 | The example file uses the scorecard owner teams, cost of delay ranks the worked examples, the generator writes the three charts stamped as example data, and the docs embed those charts. The generator test skips when matplotlib is not installed. CI installs it and builds the charts. |
+| Before/after impact | 11 | Same issue type split on the day a lesson reached escalation management, raw pairs and deltas, equal windows, and named failures. The view does not replace the quarter baseline. |
 
 The commands below are optional maintainer verification from a checkout. The hosted demo is how to walk the case. CI does not browse the hosted demo, and there is no hosted evaluation panel.
 
