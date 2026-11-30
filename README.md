@@ -14,7 +14,7 @@ Two example write-ups sit beside the interactive case. The figures are example d
 
 | | What it covers | |
 | --- | --- | --- |
-| <img width="240" alt="Example lesson attention: the created-to-held lifecycle, the 30-day hold, and the 14-day stall rule. Stamped EXAMPLE DATA." src="docs/images/lesson-attention-lifecycle.png"> <img width="240" alt="Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes. Stamped EXAMPLE DATA." src="docs/images/lesson-velocity-formula.png"> | **Lesson attention.** An example index that shows when a lesson stalls, and how long a verified lesson takes to become a measured customer outcome. | [Read more](docs/lesson-attention.md) |
+| | **Lesson attention.** An example index that shows when a lesson stalls, and how long a verified lesson takes to become a measured customer outcome. | [Read more](docs/lesson-attention.md) |
 | <img width="240" alt="Example swimlane of the escalation lane and the incident lane, with the handoff point. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-swimlane.png"> <img width="240" alt="Example weekly funnel from tickets to escalations to incidents, highlighting cases that still need pattern review. Stamped EXAMPLE DATA." src="docs/images/escalation-to-incident-funnel.png"> | **Escalation to incident.** A one-off customer escalation in a fictional GPU cloud that grows into a multi-customer incident and is handed to incident management. | [Read more](docs/escalation-to-incident.md) |
 
 Regenerate the figures with `python3 scripts/make_attention_charts.py`, `python3 scripts/make_charts.py`, and `python3 scripts/make_escalation_to_incident_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
@@ -81,7 +81,13 @@ After the learning record closes, the Measure step opens an influence scorecard.
 
 The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
 
-The same example quarter can be read as lesson velocity and as lesson attention. Those charts are example data. [Lesson velocity](docs/lesson-velocity.md) and [Lesson attention](docs/lesson-attention.md) are the write-ups.
+The same example quarter can be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome, which open lessons are worth the effort, and how that wait differs by owner team. The charts are example data. [Lesson velocity](docs/lesson-velocity.md) is the write-up. Regenerate the images with `python3 scripts/make_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
+
+![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)
+
+Lesson attention is a separate example index on invented milestone and engagement events. Its charts are a portfolio view, a weekly series, and the artifacts that have stalled. [Lesson attention](docs/lesson-attention.md) is the write-up. Regenerate them with `python3 scripts/make_attention_charts.py`. The index is example data, not a live score.
+
+![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
 
 ## Benefits and boundaries
 
@@ -104,32 +110,6 @@ The same fictional case can be replayed from labeled sample payloads for PagerDu
 ![Sample tool replay with inbound fixtures, the learning record, and proposed writes](docs/images/integrations.svg)
 
 Nothing in that path signs in to a company instance. CI uses the fixtures only. [Tool adapters](docs/integrations.md) lists the public API fields, the environment variables a live send would need, and the approval rule. From a local checkout the replay is at [127.0.0.1:8796/integrations.html](http://127.0.0.1:8796/integrations.html) after `python3 serve.py`.
-
-## Maintainer verification
-
-These commands are optional. They check the fixtures on a machine that already has the repository. They are not required to use the hosted case.
-
-GitHub Actions runs the Python checks below, installs Streamlit and the optional chart dependency, installs Inter, builds the lesson-velocity charts and the lesson-attention charts, then compares the generated browser replay with the Python scorecard. See the [workflow](.github/workflows/evals.yml). That comparison is maintainer verification. It is not a hosted evaluation panel. A local server is also optional: from a checkout, `python3 serve.py` listens on [127.0.0.1:8796](http://127.0.0.1:8796). Python 3.11 or newer and the standard library are enough for the demo and the checks above. matplotlib is an optional dependency for regenerating the lesson-velocity and lesson-attention charts (`requirements-dev.txt`). The attention charts also need the Inter font. Without matplotlib, those chart tests skip and the other checks still run. Node is needed only for the replay comparison. If that port is in use, pass `--port 8797`.
-
-```sh
-python3 assessment_check.py --copilot-path .
-python3 -m unittest -v
-python3 workflow_eval.py
-python3 agent_eval.py
-python3 -m agent --case ESC-1042 --model scripted --trace traces/esc-1042.json
-python3 -m pip install -r requirements.txt
-python3 -m pip install -r requirements-dev.txt
-python3 scripts/make_charts.py
-python3 scripts/make_attention_charts.py
-```
-
-`agent_eval.py` scores scripted trajectories, including a decision record on every tool step. The optional Foundry-compatible commands are documented in [agent harness](docs/agent-harness.md) and are not CI jobs. A routed maintainer run calls the small model first:
-
-```sh
-CRUSOE_API_KEY=... python3 -m agent --case ESC-1042 --model routed --trace traces/live/esc-1042-foundry.json
-```
-
-`CRUSOE_SMALL_MODEL` defaults to `nvidia/Nemotron-3.5-Lightning-30B-A3B` and `CRUSOE_LARGE_MODEL` to `zai-org/GLM-5.3`. The trace is marked `backend: foundry` and `live: true`, with the date, both model ids, and the price-card cost. The key is not written into the file. The [hosted demo](https://escalation-learning-harness.insightfulfeast.chatgpt.site/) is the `dist/` tree from `build_demo.py`. The eval workflow builds and checks that tree. It does not publish it. Details are in [agent harness](docs/agent-harness.md).
 
 ## Run the Streamlit demo
 

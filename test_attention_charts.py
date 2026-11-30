@@ -212,12 +212,15 @@ class LessonAttentionChartTests(unittest.TestCase):
         overview = ROOT / "docs" / "images" / "lesson-attention-lifecycle.png"
         self.assertTrue(overview.is_file())
         self.assertGreater(overview.stat().st_size, 20000)
-        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
-        self.assertTrue(
-            any("lesson-attention-lifecycle.png" in tag for tag in tags),
-            "README should show lesson-attention-lifecycle.png as a 240px thumbnail",
+        self.assertIn(
+            "![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)",
+            readme,
         )
-        self.assertNotIn("![Example lesson attention", readme)
+        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
+        self.assertFalse(
+            any("lesson-attention-lifecycle.png" in tag for tag in tags),
+            "README should embed lesson-attention-lifecycle.png at full size, not as a thumbnail",
+        )
         lowered = attention.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)
