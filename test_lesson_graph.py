@@ -10,8 +10,11 @@ from pathlib import Path
 from lesson_graph import (
     EXAMPLE_LABEL, GRAPHML_NS, CommunityDidNotSettle, DuplicateGraphEvent,
     EmptyLessonGraph, GraphEdge, GraphNode, GraphRecordIncomplete, GraphValueUnexportable,
-    LessonGraph, UnlabeledGraphRecord, _communities, analyze_graph, build_lesson_graph,
-    graph_from_example, main, to_cypher, to_graphml, write_graph,
+    IncidentGraphIncomplete, IncidentGraphUnlabeled, IncidentNodeMissing,
+    LessonGraph, SharedComponentMissing, UnlabeledGraphRecord, _communities,
+    analyze_graph, build_incident_graph, build_lesson_graph, graph_from_example,
+    incident_graph_from_example, main, to_cypher, to_graphml, write_graph,
+    write_incident_graph,
 )
 
 ROOT = Path(__file__).parent
@@ -312,6 +315,136 @@ class LessonGraphExportTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
+
+
+EXAMPLE = ROOT / "examples" / "escalation-to-incident.example.json"
+BANNED = (
+    "interview",
+    "hiring manager",
+    "hiring-manager",
+    "job search",
+    "job-search",
+    "recruiter",
+    "how i'd",
+    "how i would",
+    "crusoe",
+)
+
+
+def _incident_payload():
+    return json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+
+class IncidentGraphTests(unittest.TestCase):
+    def test_example_tickets_cluster_on_the_component_and_link_to_inc_441(self):
+        graph = incident_graph_from_example()
+        self.assertTrue(graph.example)
+        self.assertEqual(graph.label, EXAMPLE_LABEL)
+        kinds = {node.kind for node in graph.nodes}
+        self.assertEqual(kinds, {"ticket", "incident", "component"})
+        self.assertIsNotNone(graph.node("incident:INC-441"))
+        component = graph.node("component:shared-infra")
+        self.assertEqual(component.properties["firmware"], "nic-fw-4.2.7")
+        self.assertEqual(component.properties["region"], "us-west-a")
+        self.assertEqual(component.properties["release"], "cluster-image-2026.11.12")
+        self.assertEqual(component.properties["gpu_type"], "gpu-type-80g")
+        linked = ("TCK-18421", "TCK-18467", "TCK-18502")
+        for ticket_id in linked:
+            node = graph.node(f"ticket:{ticket_id}")
+            self.assertTrue(node.properties["linked"])
+            self.assertTrue(node.properties["signature_complete"])
+            self.assertFalse(node.properties["missed_early_signal"])
+            self.assertEqual(len(_edge(graph, "child_of", f"ticket:{ticket_id}", "incident:INC-441")), 1)
+            self.assertEqual(len(_edge(graph, "shares_component", f"ticket:{ticket_id}", "component:shared-infra")), 1)
+        self.assertEqual(len(_edge(graph, "evidenced_in", "component:shared-infra", "incident:INC-441")), 1)
+        self.assertEqual(len(_edge(graph, "child_of")), 3)
+        self.assertEqual(len(_edge(graph, "shares_component")), 3)
+
+    def test_missed_early_ticket_is_distinct_and_unlinked(self):
+        graph = incident_graph_from_example()
+        missed = graph.node("ticket:TCK-18390")
+        self.assertIsNotNone(missed)
+        self.assertTrue(missed.properties["missed_early_signal"])
+        self.assertFalse(missed.properties["linked"])
+        self.assertFalse(missed.properties["signature_complete"])
+        self.assertEqual(missed.properties["customer_name"], "Helio Labs")
+        self.assertFalse(_edge(graph, "child_of", "ticket:TCK-18390"))
+        self.assertFalse(_edge(graph, "shares_component", "ticket:TCK-18390"))
+        analysis = analyze_graph(graph)
+        self.assertEqual(len(analysis["components"]), 2)
+        homes = {member: component.id for component in analysis["components"] for member in component.members}
+        self.assertNotEqual(homes["ticket:TCK-18390"], homes["incident:INC-441"])
+        self.assertEqual(homes["ticket:TCK-18421"], homes["incident:INC-441"])
+        self.assertEqual(homes["component:shared-infra"], homes["incident:INC-441"])
+
+    def test_export_is_stamped_example_data(self):
+        graph = incident_graph_from_example(EXAMPLE)
+        cypher = to_cypher(graph)
+        self.assertTrue(cypher.startswith("// EXAMPLE DATA"))
+        self.assertIn("MERGE (n:Incident {id: 'incident:INC-441'})", cypher)
+        self.assertIn("MERGE (n:Ticket {id: 'ticket:TCK-18390'})", cypher)
+        self.assertIn("SHARES_COMPONENT", cypher)
+        self.assertIn("CHILD_OF", cypher)
+        self.assertNotIn("bolt://", cypher)
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            written = write_incident_graph(graph, directory)
+            names = sorted(path.name for path in written)
+            self.assertEqual(names, [
+                "incident-graph.analysis.json",
+                "incident-graph.cypher",
+                "incident-graph.graphml",
+            ])
+            xml = (Path(directory) / "incident-graph.graphml").read_text(encoding="utf-8")
+            self.assertIn("EXAMPLE DATA", xml)
+            self.assertIn("incident-graph", xml)
+
+    def test_named_failures(self):
+        payload = _incident_payload()
+        payload["stamp"] = "live"
+        with self.assertRaises(IncidentGraphUnlabeled) as unlabeled:
+            build_incident_graph(payload)
+        self.assertEqual(unlabeled.exception.failure_class, "IncidentGraphUnlabeled")
+
+        payload = _incident_payload()
+        del payload["incident"]
+        with self.assertRaises(IncidentNodeMissing) as missing:
+            build_incident_graph(payload)
+        self.assertEqual(missing.exception.failure_class, "IncidentNodeMissing")
+
+        payload = _incident_payload()
+        del payload["shared_infra"]["firmware"]
+        with self.assertRaises(SharedComponentMissing) as component:
+            build_incident_graph(payload)
+        self.assertEqual(component.exception.failure_class, "SharedComponentMissing")
+        self.assertIn("firmware", str(component.exception))
+
+        payload = _incident_payload()
+        payload["tickets"] = []
+        with self.assertRaises(IncidentGraphIncomplete) as incomplete:
+            build_incident_graph(payload)
+        self.assertEqual(incomplete.exception.failure_class, "IncidentGraphIncomplete")
+
+        with self.assertRaises(IncidentGraphIncomplete) as absent:
+            incident_graph_from_example(ROOT / "examples" / "missing-escalation-to-incident.json")
+        self.assertEqual(absent.exception.failure_class, "IncidentGraphIncomplete")
+
+    def test_docs_embed_the_graph_figure(self):
+        doc = (ROOT / "docs" / "escalation-to-incident.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        image = "escalation-to-incident-graph.png"
+        self.assertIn(image, doc)
+        self.assertIn("incident_graph_from_example", doc)
+        self.assertIn("IncidentNodeMissing", doc)
+        self.assertIn("SharedComponentMissing", doc)
+        self.assertIn("TCK-18390", doc)
+        self.assertNotIn(image, readme)
+        path = ROOT / "docs" / "images" / image
+        self.assertTrue(path.is_file())
+        self.assertGreater(path.stat().st_size, 20000)
+        for phrase in BANNED:
+            self.assertNotIn(phrase, doc.lower())
+            self.assertNotIn(phrase, (ROOT / "scripts" / "make_incident_graph_chart.py").read_text(encoding="utf-8").lower())
 
 
 if __name__ == "__main__":

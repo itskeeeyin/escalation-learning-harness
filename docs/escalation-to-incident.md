@@ -14,14 +14,19 @@ The handoff is triggered by two or more unrelated customers with the same signat
 
 ![Example weekly funnel from tickets to escalations to incidents, highlighting the escalations that still need pattern review. Stamped example data.](images/escalation-to-incident-funnel.png)
 
+![Example incident graph. Related tickets cluster on a shared component node (firmware, region, release, and GPU type) and link to parent incident INC-441. The unlinked missed early ticket TCK-18390 is shown apart. Stamped example data.](images/escalation-to-incident-graph.png)
+
 Regenerate the figures from [escalation-to-incident.example.json](../examples/escalation-to-incident.example.json):
 
 ```sh
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/make_escalation_to_incident_charts.py
+python3 scripts/make_incident_graph_chart.py
 ```
 
-The page is light and the type is Inter. A missing Inter install stops with `IncidentChartFontMissing`. A missing or unlabeled example file stops with `IncidentChartInputInvalid`.
+The page is light and the type is Inter. A missing Inter install stops with `IncidentChartFontMissing` or `IncidentGraphChartFontMissing`. A missing or unlabeled example file stops with `IncidentChartInputInvalid` or `IncidentGraphUnlabeled`.
+
+`lesson_graph.incident_graph_from_example` builds the graph from the same example file. Linked tickets with a complete signature cluster on one shared component node and are children of INC-441. TCK-18390 stays unlinked and off the component because shared-infra fields were not captured. A missing incident id stops with `IncidentNodeMissing`. Missing shared-infra fields stop with `SharedComponentMissing`. An unlabeled file stops with `IncidentGraphUnlabeled`. A missing or incomplete ticket list stops with `IncidentGraphIncomplete`. The file, the graph, and the figure are example data.
 
 ## The example in brief
 
@@ -107,12 +112,10 @@ The second figure is a separate example week, not only INC-441. In that week the
 
 Those counts are invented. They are here so the shape of the funnel is visible.
 
-## What is not in this change
-
-A function that computes time to detect the pattern, with tests, belongs with `lesson_metrics` and is not in this change. A graph view that clusters related tickets on a shared component node and links them to a parent incident node belongs with `lesson_graph` and is also not in this change. The example file is shaped so those follow-ups can read it.
+## What this write-up is not
 
 This write-up is not a claim that the workflow is ready for production use.
 
 ## Example file
 
-`examples/escalation-to-incident.example.json` is labeled example data. The people and customers in it are invented. `scripts/make_escalation_to_incident_charts.py` loads that file for the two figures. Invalid or unlabeled input raises `IncidentChartInputInvalid`.
+`examples/escalation-to-incident.example.json` is labeled example data. The people and customers in it are invented. `scripts/make_escalation_to_incident_charts.py` and `scripts/make_incident_graph_chart.py` load that file for the figures. `lesson_graph.incident_graph_from_example` builds the incident graph from the same file. Invalid or unlabeled input raises `IncidentChartInputInvalid` or `IncidentGraphUnlabeled`.
