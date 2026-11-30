@@ -70,6 +70,7 @@ class LessonEventSchemaTests(unittest.TestCase):
         self.assertEqual(waiting.lifecycle, "routed")
         parked = by_id["EX-ATT-3"]
         self.assertTrue(parked.wont_do)
+        self.assertFalse(parked.stalled)
         self.assertFalse(parked.done)
         self.assertEqual(parked.state, "Opened")
         reopened = by_id["EX-ATT-4"]
@@ -80,6 +81,8 @@ class LessonEventSchemaTests(unittest.TestCase):
             event.type == DERIVED_TYPE and event.is_new_team and event.team == "Customer Success"
             for event in reopened.events
         ))
+        functions = {event.detail["function"] for event in reopened.events if event.type == "handoff"}
+        self.assertEqual(functions, {"PS", "FDEs"})
 
     def test_unknown_event_type(self):
         payload = _payload()

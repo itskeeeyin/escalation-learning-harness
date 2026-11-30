@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from lesson_metrics import HANDOFF_TEAMS
 from measurement import CONFIG, LIFECYCLE, OWNERS
 
 ROOT = Path(__file__).parent
@@ -91,6 +92,14 @@ class UnknownTeam(LessonEventFailure):
 
 
 class ExampleLabelMissing(LessonEventFailure):
+    pass
+
+
+class UnknownHandoffFunction(LessonEventFailure):
+    pass
+
+
+class HandoffTeamMismatch(LessonEventFailure):
     pass
 
 
@@ -274,6 +283,14 @@ def _event(artifact_id, raw):
     _require(raw, _EXTRA.get(raw["type"], ()), where)
     detail_keys = set(raw) - set(_REQUIRED) - {"artifact_id"}
     detail = {key: raw[key] for key in detail_keys}
+    if raw["type"] == "handoff":
+        expected = HANDOFF_TEAMS.get(raw["function"])
+        if expected is None:
+            raise UnknownHandoffFunction(f"{where} has unknown handoff function {raw['function']}.")
+        if raw["team"] != expected:
+            raise HandoffTeamMismatch(
+                f"{where} sends {raw['function']} to {raw['team']}. The mapped team is {expected}."
+            )
     if raw["type"] == "status_change":
         state = raw["state"]
         lifecycle = raw["lifecycle"]
@@ -348,7 +365,8 @@ def _artifact(raw, as_of):
     if raw["wont_do"] and state in ("Done", "Held"):
         raise EventOutOfOrder(f"{where} is marked won't do and also {state}.")
     stalled = (
-        state in ("Opened", "In progress")
+        state not in ("Done", "Held")
+        and not raw["wont_do"]
         and last_milestone is not None
         and (as_of - last_milestone).days >= STALL_DAYS
     )
