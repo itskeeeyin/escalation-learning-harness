@@ -22,8 +22,6 @@ After the learning record closes, the Measure step opens an influence scorecard.
 
 The same issue type can also be read as a before/after pair: the raw counts before a lesson reached escalation management, the raw counts after, and the delta. That view is example data. It sits beside the quarter baseline and does not replace it. [Before and after](docs/lesson-impact.md) is the write-up.
 
-The velocity and attention charts above are example data. Regenerate them with `python3 scripts/make_charts.py` and `python3 scripts/make_attention_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
-
 ![Escalation learning loop with evidence inputs, reviewer decisions, verified outputs, and a proposed production feedback loop](docs/images/learning-loop.svg)
 
 ## Escalation or incident? How one becomes the other
