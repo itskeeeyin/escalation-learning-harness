@@ -102,12 +102,15 @@ class LessonVelocityChartTests(unittest.TestCase):
         overview = ROOT / "docs" / "images" / "lesson-velocity-formula.png"
         self.assertTrue(overview.is_file())
         self.assertGreater(overview.stat().st_size, 20000)
-        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
-        self.assertTrue(
-            any("lesson-velocity-formula.png" in tag for tag in tags),
-            "README should show lesson-velocity-formula.png as a 240px thumbnail",
+        self.assertIn(
+            "![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)",
+            readme,
         )
-        self.assertNotIn("![Example lesson velocity", readme)
+        tags = re.findall(r'<img\s+[^>]*width="240"[^>]*>', readme)
+        self.assertFalse(
+            any("lesson-velocity-formula.png" in tag for tag in tags),
+            "README should embed lesson-velocity-formula.png at full size, not as a thumbnail",
+        )
         lowered = velocity.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)
