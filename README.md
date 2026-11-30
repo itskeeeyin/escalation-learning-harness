@@ -103,14 +103,6 @@ The replay demonstrates source-linked drafts, explicit recovery and closure deci
 - [Reliability notes](docs/reliability.md) record measured failure and recovery cases from the local harness.
 - [Agent harness](docs/agent-harness.md) describes the tool loop, traces, resume, and the scripted model CI scores. The interactive case walk does not call a model.
 
-## Tool adapters
-
-The same fictional case can be replayed from labeled sample payloads for PagerDuty, Slack, ServiceNow, Salesforce, and Pylon. Inbound adapters parse those documented API shapes from fixtures. The Jira lesson collector reads a labeled sample issue unless `INTEGRATIONS_MODE=live`, and CI leaves that unset. Lessons for Engineering, Product, and Customer Success become proposed Jira tasks, a Slack status post, and ServiceNow work notes on the incident and the change request. The sample links the incident to the problem and the problem to the change request. Those writes stay proposed until a person approves them. A live send for Jira, Slack, or ServiceNow uses environment variables only after that approval, and the default is a dry run.
-
-![Sample tool replay with inbound fixtures, the learning record, and proposed writes](docs/images/integrations.svg)
-
-Nothing in that path signs in to a company instance. CI uses the fixtures only. [Tool adapters](docs/integrations.md) lists the public API fields, the environment variables a live send would need, and the approval rule. From a local checkout the replay is at [127.0.0.1:8796/integrations.html](http://127.0.0.1:8796/integrations.html) after `python3 serve.py`.
-
 ## Run the Streamlit demo
 
 From a checkout with Python 3.11 or newer:
