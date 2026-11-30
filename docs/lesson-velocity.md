@@ -33,6 +33,8 @@ The lesson record moves through the same stages as the [scorecard](measuring-inf
 
 The finish line for velocity is **customer impact measured**. That is fewer repeat escalations, a faster time to resolve, or a risk removed from a renewal.
 
+![Example days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](images/lesson-velocity-formula.png)
+
 On the charts, the clock starts when the lesson is a verified finding: the root cause is confirmed and the lesson is ready for an owner. Each swimlane bar is then three bands:
 
 | Band | What it covers |
