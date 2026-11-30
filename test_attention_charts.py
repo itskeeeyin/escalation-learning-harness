@@ -204,6 +204,11 @@ class LessonAttentionChartTests(unittest.TestCase):
         self.assertIn("lesson-attention.md", influence)
         self.assertIn("score_attention", attention)
         self.assertIn("score_artifact", attention)
+        self.assertIn("lesson-attention-lifecycle.png", attention)
+        self.assertIn("lesson-attention-lifecycle.png", readme)
+        overview = ROOT / "docs" / "images" / "lesson-attention-lifecycle.png"
+        self.assertTrue(overview.is_file())
+        self.assertGreater(overview.stat().st_size, 20000)
         lowered = attention.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)

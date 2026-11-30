@@ -37,6 +37,8 @@ Stalled and won't-do are flags, not states. An artifact is stalled when it is no
 
 Done and Held artifacts are not scored.
 
+![Example lifecycle from created to held, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](images/lesson-attention-lifecycle.png)
+
 ## Example index
 
 `lesson_metrics` scores the other artifacts. Defaults are configurable: stall line 14 days, activity target 8, team target 5, new-collaborator target 2, weights 0.4 / 0.3 / 0.3.

@@ -48,7 +48,19 @@ The same issue type can also be read as a before/after pair: the raw counts befo
 
 The same example quarter can be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome, which open lessons are worth the effort, and how that wait differs by owner team. The charts are example data. [Lesson velocity](docs/lesson-velocity.md) is the write-up. Regenerate the images with `python3 scripts/make_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
 
+![Example lesson velocity: the days-to-impact formula, cost of delay, and swimlanes from the example file. Stamped example data.](docs/images/lesson-velocity-formula.png)
+
 Lesson attention is a separate example index on invented milestone and engagement events. Its charts are a portfolio view, a weekly series, and the artifacts that have stalled. [Lesson attention](docs/lesson-attention.md) is the write-up. Regenerate them with `python3 scripts/make_attention_charts.py`. The index is example data, not a live score.
+
+![Example lesson attention: the created-to-held lifecycle, the 30-day hold, the 14-day stall rule, and the four example artifacts. Stamped example data.](docs/images/lesson-attention-lifecycle.png)
+
+## Why exportable JSON
+
+The hosted demo's **Export JSON** button saves the current decision record as `{case_id}-learning-record.json`. After the Measure step, that file includes each lesson, its owner team, lifecycle dates, recurrence, and whether it held, plus `scorecard.inputs`, so the scorecard figures can be recalculated from the file.
+
+Lesson attention has its own example files. `examples/lesson-attention.example.json` is the event stream. `lesson_metrics.score_attention` reads that file and records the stalled flags and the index. The checked-in `docs/images/lesson-attention.json` is that scored snapshot, so the stall rule can be run again from the raw events.
+
+A saved file is a point-in-time record. Keeping two exports lets you compare lesson states, held counts, or stalled counts later. The same checked-in files are fixed inputs for the tests in this repository. The format is ordinary JSON, so another tool — a spreadsheet, a dashboard, a ticketing system, or a Slack workflow — can read the fields without retyping them. This project does not send the file to those tools, and it does not depend on one of them.
 
 [How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and an [example systems mapping](systems-mapping.example.json) for reading the same fields from tools an organization already uses. That mapping names a common stack. It does not name a target organization. A planned handoff of verified lessons into Runbook Copilot is described there and is not built.
 

@@ -95,6 +95,11 @@ class LessonVelocityChartTests(unittest.TestCase):
         self.assertIn("scripts/make_charts.py", readme)
         self.assertIn("docs/lesson-velocity.md", readme)
         self.assertIn("lesson-velocity.md", influence)
+        self.assertIn("lesson-velocity-formula.png", velocity)
+        self.assertIn("lesson-velocity-formula.png", readme)
+        overview = ROOT / "docs" / "images" / "lesson-velocity-formula.png"
+        self.assertTrue(overview.is_file())
+        self.assertGreater(overview.stat().st_size, 20000)
         lowered = velocity.lower()
         for phrase in BANNED:
             self.assertNotIn(phrase, lowered)
