@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="979.2pt" height="543.6pt" viewBox="0 0 979.2 543.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Portfolio view</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Portfolio view</dc:title>
+    <dc:date>2026-11-30T00:42:57.543040</dc:date>
+    <dc:description>EXAMPLE DATA — illustrative only, not a live score</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 543.6 
+L 979.2 543.6 
+L 979.2 0 
+L 0 0 
+z
+" style="fill: #f6f7fb"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 37.033344 233.60526 
+L 951.958656 233.60526 
+L 951.958656 166.041847 
+L 37.033344 166.041847 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #ffffff; stroke: #d9deea; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 37.033344 318.059527 
+L 951.958656 318.059527 
+L 951.958656 250.496114 
+L 37.033344 250.496114 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #ffffff; stroke: #d9deea; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 37.033344 402.513794 
+L 951.958656 402.513794 
+L 951.958656 334.950381 
+L 37.033344 334.950381 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #ffffff; stroke: #d9deea; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 37.033344 486.968061 
+L 951.958656 486.968061 
+L 951.958656 419.404648 
+L 37.033344 419.404648 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #ffffff; stroke: #d9deea; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="48.07872" y="194.054276" transform="rotate(-0 48.07872 194.054276)">Example: discard warning was easy to miss</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="48.07872" y="216.610162" transform="rotate(-0 48.07872 216.610162)">EX-ATT-1   ·   Held   ·   Support   ·   not scored</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 604.94976 217.55895 
+L 678.5856 217.55895 
+L 678.5856 182.088158 
+L 604.94976 182.088158 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #2f6fed"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 689.630976 217.55895 
+L 763.266816 217.55895 
+L 763.266816 182.088158 
+L 689.630976 182.088158 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #7a4de0"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 774.312192 217.55895 
+L 847.948032 217.55895 
+L 847.948032 182.088158 
+L 774.312192 182.088158 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #1f9a62"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 858.993408 217.55895 
+L 932.629248 217.55895 
+L 932.629248 182.088158 
+L 858.993408 182.088158 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #e06a12"/>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="48.07872" y="278.508543" transform="rotate(-0 48.07872 278.508543)">Example: hardware check still waiting</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="48.07872" y="301.064429" transform="rotate(-0 48.07872 301.064429)">EX-ATT-2   ·   In progress   ·   Data center / hardware operations   ·   stalled</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 604.94976 302.013217 
+L 678.5856 302.013217 
+L 678.5856 266.542425 
+L 604.94976 266.542425 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #2f6fed"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 689.630976 302.013217 
+L 763.266816 302.013217 
+L 763.266816 266.542425 
+L 689.630976 266.542425 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #7a4de0"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 774.312192 302.013217 
+L 847.948032 302.013217 
+L 847.948032 266.542425 
+L 774.312192 266.542425 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #1f9a62"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 858.993408 302.013217 
+L 932.629248 302.013217 
+L 932.629248 266.542425 
+L 858.993408 266.542425 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #e06a12"/>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="48.07872" y="362.96281" transform="rotate(-0 48.07872 362.96281)">Example: pattern left with the architects</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="48.07872" y="385.518696" transform="rotate(-0 48.07872 385.518696)">EX-ATT-3   ·   Opened   ·   Solutions Architects   ·   won't do</text>
+   </g>
+   <g id="patch_14">
+    <path d="M 604.94976 386.467484 
+L 678.5856 386.467484 
+L 678.5856 350.996691 
+L 604.94976 350.996691 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #2f6fed"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 689.630976 386.467484 
+L 763.266816 386.467484 
+L 763.266816 350.996691 
+L 689.630976 350.996691 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #7a4de0"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 774.312192 386.467484 
+L 847.948032 386.467484 
+L 847.948032 350.996691 
+L 774.312192 350.996691 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #1f9a62"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 858.993408 386.467484 
+L 932.629248 386.467484 
+L 932.629248 350.996691 
+L 858.993408 350.996691 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #e06a12"/>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="48.07872" y="447.417077" transform="rotate(-0 48.07872 447.417077)">Example: field check came back during the hold</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="48.07872" y="469.972963" transform="rotate(-0 48.07872 469.972963)">EX-ATT-4   ·   In progress   ·   Field / professional services engineers   ·   stalled</text>
+   </g>
+   <g id="patch_18">
+    <path d="M 604.94976 470.921751 
+L 678.5856 470.921751 
+L 678.5856 435.450958 
+L 604.94976 435.450958 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #2f6fed"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 689.630976 470.921751 
+L 763.266816 470.921751 
+L 763.266816 435.450958 
+L 689.630976 435.450958 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #7a4de0"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 774.312192 470.921751 
+L 847.948032 470.921751 
+L 847.948032 435.450958 
+L 774.312192 435.450958 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #1f9a62"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 858.993408 470.921751 
+L 932.629248 470.921751 
+L 932.629248 435.450958 
+L 858.993408 435.450958 
+z
+" clip-path="url(#p7003d4057a)" style="fill: #e06a12"/>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: middle; fill: #2f6fed" x="641.76768" y="159.648235" transform="rotate(-0 641.76768 159.648235)">Freshness</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: middle; fill: #7a4de0" x="726.448896" y="159.648235" transform="rotate(-0 726.448896 159.648235)">Activity</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: middle; fill: #1f9a62" x="811.130112" y="159.648235" transform="rotate(-0 811.130112 159.648235)">Engagement</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: middle; fill: #e06a12" x="895.811328" y="159.648235" transform="rotate(-0 895.811328 159.648235)">Attention</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="641.76768" y="204.188788" transform="rotate(-0 641.76768 204.188788)">—</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="726.448896" y="204.188788" transform="rotate(-0 726.448896 204.188788)">—</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="811.130112" y="204.188788" transform="rotate(-0 811.130112 204.188788)">—</text>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="895.811328" y="204.188788" transform="rotate(-0 895.811328 204.188788)">—</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="641.76768" y="288.643055" transform="rotate(-0 641.76768 288.643055)">0</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="726.448896" y="288.643055" transform="rotate(-0 726.448896 288.643055)">12.5</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="811.130112" y="288.643055" transform="rotate(-0 811.130112 288.643055)">10</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="895.811328" y="288.643055" transform="rotate(-0 895.811328 288.643055)">6.75</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="641.76768" y="373.097322" transform="rotate(-0 641.76768 373.097322)">0</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="726.448896" y="373.097322" transform="rotate(-0 726.448896 373.097322)">12.5</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="811.130112" y="373.097322" transform="rotate(-0 811.130112 373.097322)">10</text>
+   </g>
+   <g id="text_24">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="895.811328" y="373.097322" transform="rotate(-0 895.811328 373.097322)">6.75</text>
+   </g>
+   <g id="text_25">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="641.76768" y="457.551589" transform="rotate(-0 641.76768 457.551589)">0</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="726.448896" y="457.551589" transform="rotate(-0 726.448896 457.551589)">12.5</text>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="811.130112" y="457.551589" transform="rotate(-0 811.130112 457.551589)">45</text>
+   </g>
+   <g id="text_28">
+    <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="895.811328" y="457.551589" transform="rotate(-0 895.811328 457.551589)">17.25</text>
+   </g>
+  </g>
+  <g id="text_29">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="19.584" y="31.0275" transform="rotate(-0 19.584 31.0275)">Portfolio view</text>
+  </g>
+  <g id="text_30">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="19.584" y="61.813875" transform="rotate(-0 19.584 61.813875)">Example artifacts. Blue, purple, green, and orange boxes are freshness, activity, engagement, and the index. Done and Held are not scored.</text>
+  </g>
+  <g id="text_31">
+   <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: end; fill: #e06a12" x="964.512" y="23.5842" transform="rotate(-0 964.512 23.5842)">EXAMPLE DATA</text>
+  </g>
+  <g id="text_32">
+   <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: end; fill: #e06a12" x="964.512" y="532.731502" transform="rotate(-0 964.512 532.731502)">EXAMPLE DATA — illustrative only, not a live score</text>
+  </g>
+  <g id="text_33">
+   <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="19.584" y="532.731502" transform="rotate(-0 19.584 532.731502)">escalation-learning-harness · lesson attention</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p7003d4057a">
+   <rect x="34.272" y="119.592" width="920.448" height="385.956"/>
+  </clipPath>
+ </defs>
+</svg>

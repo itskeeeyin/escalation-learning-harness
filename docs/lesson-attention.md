@@ -90,3 +90,30 @@ python3 -m lesson_graph --out /tmp/lesson-graph
 That writes `lesson-graph.cypher`, `lesson-graph.graphml`, and `lesson-graph.analysis.json`. Each file says it is example data. The people in them are invented.
 
 A Jira changelog, comments, and watchers can be read into these events by the collector described in [Tool adapters](integrations.md). That collector does not score this index.
+
+## Example charts
+
+Three charts read that file through `lesson_events.load_attention`. The portfolio view and the stalled chart use `lesson_metrics.score_attention`. The weekly series calls `lesson_metrics.score_artifact` at each week ending. The script does not recompute the index. Done and Held stay unscored. These figures are example data. They are not a live score.
+
+A week has no index while any milestone on an artifact is still after that week. `score_artifact` rejects that date. Those weeks are labeled `later milestone still ahead` in the export, and the chart marks them "no index" instead of inventing a number. Once an artifact's last milestone is on or before the week, it joins the mean. Held and Done stay unscored.
+
+The page is light and the type is Inter. A missing Inter install stops with `AttentionChartFontMissing`. A missing example file stops with `AttentionChartInputInvalid`.
+
+```sh
+python3 -m pip install -r requirements-dev.txt
+python3 scripts/make_attention_charts.py
+```
+
+**Portfolio view.** One row per example artifact. The boxes are freshness, activity, engagement, and the index.
+
+![Example portfolio of lesson attention. Four artifacts, with freshness, activity, engagement, and the index. The held artifact is not scored. Stamped example data.](images/lesson-attention-portfolio.svg)
+
+**Weekly series.** Milestone, activity, and new-collaborator counts for each week, and the mean index for artifacts that can be scored that week.
+
+![Example weekly attention series. Early weeks are marked no index. Stamped example data.](images/lesson-attention-weekly.svg)
+
+**Stalled artifacts.** Open examples whose last milestone is at least 14 days before the as-of date. A won't-do artifact is not stalled.
+
+![Example stalled artifacts, days since the last milestone, with the 14-day stall line. Stamped example data.](images/lesson-attention-stalled.svg)
+
+The same run writes [lesson-attention-scores.csv](images/lesson-attention-scores.csv), [lesson-attention-weekly.csv](images/lesson-attention-weekly.csv), and [lesson-attention.json](images/lesson-attention.json).

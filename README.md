@@ -48,6 +48,8 @@ The same issue type can also be read as a before/after pair: the raw counts befo
 
 The same example quarter can be read as lesson velocity: how long a verified lesson takes to become a measured customer outcome, which open lessons are worth the effort, and how that wait differs by owner team. The charts are example data. [Lesson velocity](docs/lesson-velocity.md) is the write-up. Regenerate the images with `python3 scripts/make_charts.py` after `python3 -m pip install -r requirements-dev.txt`.
 
+Lesson attention is a separate example index on invented milestone and engagement events. Its charts are a portfolio view, a weekly series, and the artifacts that have stalled. [Lesson attention](docs/lesson-attention.md) is the write-up. Regenerate them with `python3 scripts/make_attention_charts.py`. The index is example data, not a live score.
+
 [How influence is measured](docs/measuring-influence.md) covers the lifecycle, the routing, the three metric groups, the 30–60 day baseline, and an [example systems mapping](systems-mapping.example.json) for reading the same fields from tools an organization already uses. That mapping names a common stack. It does not name a target organization. A planned handoff of verified lessons into Runbook Copilot is described there and is not built.
 
 ## Benefits and boundaries
@@ -76,7 +78,7 @@ Nothing in that path signs in to a company instance. CI uses the fixtures only. 
 
 These commands are optional. They check the fixtures on a machine that already has the repository. They are not required to use the hosted case.
 
-GitHub Actions runs the Python checks below, installs Streamlit and the optional chart dependency, builds the lesson-velocity charts, then compares the generated browser replay with the Python scorecard. See the [workflow](.github/workflows/evals.yml). That comparison is maintainer verification. It is not a hosted evaluation panel. A local server is also optional: from a checkout, `python3 serve.py` listens on [127.0.0.1:8796](http://127.0.0.1:8796). Python 3.11 or newer and the standard library are enough for the demo and the checks above. matplotlib is an optional dependency for regenerating the lesson-velocity charts (`requirements-dev.txt`). Without it, the chart test skips and the other checks still run. Node is needed only for the replay comparison. If that port is in use, pass `--port 8797`.
+GitHub Actions runs the Python checks below, installs Streamlit and the optional chart dependency, installs Inter, builds the lesson-velocity charts and the lesson-attention charts, then compares the generated browser replay with the Python scorecard. See the [workflow](.github/workflows/evals.yml). That comparison is maintainer verification. It is not a hosted evaluation panel. A local server is also optional: from a checkout, `python3 serve.py` listens on [127.0.0.1:8796](http://127.0.0.1:8796). Python 3.11 or newer and the standard library are enough for the demo and the checks above. matplotlib is an optional dependency for regenerating the lesson-velocity and lesson-attention charts (`requirements-dev.txt`). The attention charts also need the Inter font. Without matplotlib, those chart tests skip and the other checks still run. Node is needed only for the replay comparison. If that port is in use, pass `--port 8797`.
 
 ```sh
 python3 assessment_check.py --copilot-path .
@@ -87,6 +89,7 @@ python3 -m agent --case ESC-1042 --model scripted --trace traces/esc-1042.json
 python3 -m pip install -r requirements.txt
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/make_charts.py
+python3 scripts/make_attention_charts.py
 ```
 
 `agent_eval.py` scores scripted trajectories, including a decision record on every tool step. The optional Foundry-compatible commands are documented in [agent harness](docs/agent-harness.md) and are not CI jobs. A routed maintainer run calls the small model first:

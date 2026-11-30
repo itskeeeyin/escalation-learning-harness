@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="964.8pt" height="417.6pt" viewBox="0 0 964.8 417.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Stalled artifacts</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Stalled artifacts</dc:title>
+    <dc:date>2026-11-30T00:42:57.626485</dc:date>
+    <dc:description>EXAMPLE DATA — illustrative only, not a live score</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 417.6 
+L 964.8 417.6 
+L 964.8 0 
+L 0 0 
+z
+" style="fill: #f6f7fb"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 385.92 350.784 
+L 926.208 350.784 
+L 926.208 91.872 
+L 385.92 91.872 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 385.92 350.784 
+L 385.92 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_2">
+      <defs>
+       <path id="m92453b5513" d="M 0 0 
+L 0 3.5 
+" style="stroke: #5c677d; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m92453b5513" x="385.92" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="385.92" y="368.44025" transform="rotate(-0 385.92 368.44025)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 470.472113 350.784 
+L 470.472113 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#m92453b5513" x="470.472113" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="470.472113" y="368.44025" transform="rotate(-0 470.472113 368.44025)">20</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 555.024225 350.784 
+L 555.024225 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#m92453b5513" x="555.024225" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="555.024225" y="368.44025" transform="rotate(-0 555.024225 368.44025)">40</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_7">
+      <path d="M 639.576338 350.784 
+L 639.576338 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8">
+      <g>
+       <use xlink:href="#m92453b5513" x="639.576338" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="639.576338" y="368.44025" transform="rotate(-0 639.576338 368.44025)">60</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_9">
+      <path d="M 724.128451 350.784 
+L 724.128451 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10">
+      <g>
+       <use xlink:href="#m92453b5513" x="724.128451" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="724.128451" y="368.44025" transform="rotate(-0 724.128451 368.44025)">80</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_11">
+      <path d="M 808.680563 350.784 
+L 808.680563 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12">
+      <g>
+       <use xlink:href="#m92453b5513" x="808.680563" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="808.680563" y="368.44025" transform="rotate(-0 808.680563 368.44025)">100</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_13">
+      <path d="M 893.232676 350.784 
+L 893.232676 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke: #d9deea; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14">
+      <g>
+       <use xlink:href="#m92453b5513" x="893.232676" y="350.784" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #5c677d" x="893.232676" y="368.44025" transform="rotate(-0 893.232676 368.44025)">120</text>
+     </g>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 11px; font-family: 'Inter'; text-anchor: middle; fill: #1b2433" x="656.064" y="385.74982" transform="rotate(-0 656.064 385.74982)">Days since the last milestone</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_15">
+      <defs>
+       <path id="m80dce9d0a8" d="M 0 0 
+L -3.5 0 
+" style="stroke: #5c677d; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m80dce9d0a8" x="385.92" y="165.042783" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_9">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: end; fill: #1b2433" x="378.92" y="170.370908" transform="rotate(-0 378.92 170.370908)">Example: field check came back during the hold</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_16">
+      <g>
+       <use xlink:href="#m80dce9d0a8" x="385.92" y="277.613217" style="fill: #5c677d; stroke: #5c677d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_10">
+      <text style="font-size: 11px; font-family: 'Inter'; text-anchor: end; fill: #1b2433" x="378.92" y="282.941342" transform="rotate(-0 378.92 282.941342)">Example: hardware check still waiting</text>
+     </g>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 385.92 350.784 
+L 385.92 91.872 
+" style="fill: none; stroke: #d9deea; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 385.92 350.784 
+L 926.208 350.784 
+" style="fill: none; stroke: #d9deea; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 385.92 139.151583 
+L 766.404507 139.151583 
+L 766.404507 190.933983 
+L 385.92 190.933983 
+z
+" clip-path="url(#pc4b24eaaa0)" style="fill: #e06a12"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 385.92 251.722017 
+L 588.84507 251.722017 
+L 588.84507 303.504417 
+L 385.92 303.504417 
+z
+" clip-path="url(#pc4b24eaaa0)" style="fill: #e06a12"/>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 10px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="774.014197" y="168.680478" transform="rotate(-0 774.014197 168.680478)">90 days  ·  attention 17.25</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="596.454761" y="281.250913" transform="rotate(-0 596.454761 281.250913)">48 days  ·  attention 6.75</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #2f6fed" x="450.813746" y="100.958145" transform="rotate(-0 450.813746 100.958145)">14-day stall line</text>
+   </g>
+   <g id="line2d_17">
+    <path d="M 445.106479 350.784 
+L 445.106479 91.872 
+" clip-path="url(#pc4b24eaaa0)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #2f6fed; stroke-width: 1.5"/>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_18">
+     <path d="M 785.466281 321.973453 
+L 794.466281 321.973453 
+L 803.466281 321.973453 
+" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #2f6fed; stroke-width: 1.5"/>
+    </g>
+    <g id="text_14">
+     <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="810.666281" y="325.123453" transform="rotate(-0 810.666281 325.123453)">14-day stall line</text>
+    </g>
+    <g id="patch_7">
+     <path d="M 785.466281 340.513102 
+L 803.466281 340.513102 
+L 803.466281 334.213102 
+L 785.466281 334.213102 
+z
+" style="fill: #e06a12"/>
+    </g>
+    <g id="text_15">
+     <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="810.666281" y="340.513102" transform="rotate(-0 810.666281 340.513102)">Days since last milestone</text>
+    </g>
+   </g>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'Inter'; text-anchor: start; fill: #1b2433" x="19.296" y="27.8775" transform="rotate(-0 19.296 27.8775)">Stalled artifacts</text>
+  </g>
+  <g id="text_17">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="19.296" y="49.843875" transform="rotate(-0 19.296 49.843875)">Open examples with no milestone for 14 days. A won't-do artifact is not stalled and stays off this chart.</text>
+  </g>
+  <g id="text_18">
+   <text style="font-weight: 600; font-size: 12px; font-family: 'Inter'; text-anchor: end; fill: #e06a12" x="950.328" y="20.8122" transform="rotate(-0 950.328 20.8122)">EXAMPLE DATA</text>
+  </g>
+  <g id="text_19">
+   <text style="font-weight: 600; font-size: 9px; font-family: 'Inter'; text-anchor: end; fill: #e06a12" x="950.328" y="408.747502" transform="rotate(-0 950.328 408.747502)">EXAMPLE DATA — illustrative only, not a live score</text>
+  </g>
+  <g id="text_20">
+   <text style="font-size: 9px; font-family: 'Inter'; text-anchor: start; fill: #5c677d" x="19.296" y="408.747502" transform="rotate(-0 19.296 408.747502)">escalation-learning-harness · lesson attention</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pc4b24eaaa0">
+   <rect x="385.92" y="91.872" width="540.288" height="258.912"/>
+  </clipPath>
+ </defs>
+</svg>

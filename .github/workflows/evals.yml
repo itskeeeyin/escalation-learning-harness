@@ -10,11 +10,30 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt
       - run: python -m pip install -r requirements-dev.txt
+      - name: Install Inter for attention charts
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/inter.zip" https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+          python - << 'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+          dest = Path.home() / ".local" / "share" / "fonts"
+          dest.mkdir(parents=True, exist_ok=True)
+          archive = zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/inter.zip")
+          for name in ("extras/ttf/Inter-Regular.ttf", "extras/ttf/Inter-SemiBold.ttf"):
+              (dest / Path(name).name).write_bytes(archive.read(name))
+          PY
       - run: python assessment_check.py --copilot-path .
       - run: python -m unittest -v
       - run: |
           python scripts/make_charts.py --out "$RUNNER_TEMP/lesson-velocity-charts"
           grep -q "EXAMPLE DATA" "$RUNNER_TEMP/lesson-velocity-charts"/*.svg
+      - run: |
+          python scripts/make_attention_charts.py --out "$RUNNER_TEMP/lesson-attention-charts"
+          grep -q "EXAMPLE DATA" "$RUNNER_TEMP/lesson-attention-charts"/*.svg
+          test -s "$RUNNER_TEMP/lesson-attention-charts/lesson-attention-scores.csv"
+          test -s "$RUNNER_TEMP/lesson-attention-charts/lesson-attention-weekly.csv"
+          grep -q "EXAMPLE DATA" "$RUNNER_TEMP/lesson-attention-charts/lesson-attention.json"
       - run: |
           python workflow_eval.py --report "$RUNNER_TEMP/workflow-scorecard.json"
           python agent_eval.py --report "$RUNNER_TEMP/agent-scorecard.json"
