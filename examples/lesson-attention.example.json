@@ -279,6 +279,16 @@
           "label": "example data"
         },
         {
+          "id": "EX-ATT-4-e3b",
+          "type": "handoff",
+          "at": "2026-09-03",
+          "team": "Field / professional services engineers",
+          "actor": "Jules Perrin",
+          "function": "FDEs",
+          "example": true,
+          "label": "example data"
+        },
+        {
           "id": "EX-ATT-4-e4",
           "type": "status_change",
           "at": "2026-09-04",

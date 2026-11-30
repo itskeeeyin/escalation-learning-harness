@@ -1,6 +1,6 @@
 # Lesson attention
 
-This page describes the event schema for lessons-learned artifacts. It sits beside the [influence scorecard](measuring-influence.md). It does not replace that scorecard, and it does not compute the attention index. A later pass can combine the two tracks into a 0–100 index. Nothing here is a live feed.
+This page describes the event schema and the example attention index for lessons-learned artifacts. It sits beside the [influence scorecard](measuring-influence.md). It does not replace that scorecard. The index is an example calculation on invented events. It is not a live score.
 
 ## Two tracks
 
@@ -12,7 +12,15 @@ Milestone events change the artifact's status or hand it to another function. En
 | Engagement | `comment`, `field_update`, `link_added`, `attachment_added`, `worklog`, `mention`, `watcher_added` |
 | Engagement, derived | `collaborator_join`, with `is_new_collaborator` and `is_new_team` |
 
-A handoff records a `function` string and a `team`. The team is one of the eight scorecard owners. This schema does not map the five handoff functions onto those owners.
+A handoff keeps its `function` string and a `team`. The function stays on the event so two functions that share a team can still be told apart. The map from function to team is data in `lesson_metrics.HANDOFF_TEAMS`.
+
+| Function | Team |
+| --- | --- |
+| PS | Field / professional services engineers |
+| FDEs | Field / professional services engineers |
+| Training | Support |
+| DC ops | Data center / hardware operations |
+| SAs | Solutions Architects |
 
 ## States
 
@@ -25,7 +33,17 @@ Artifact states map onto the existing lifecycle. That lifecycle is unchanged: cr
 | Done | verified |
 | Held | held |
 
-Stalled and won't-do are flags, not states. An artifact is stalled when it is still Opened or In progress and 14 days have passed since its last milestone. Done, as a finished outcome, means verified evidence, a done declaration, and no recurrence during the hold. That finished outcome is the Held state (`done` on the loaded record).
+Stalled and won't-do are flags, not states. An artifact is stalled when it is not Done, not Held, and not won't-do, and 14 days have passed since its last milestone. Done, as a finished outcome, means verified evidence, an explicit done declaration, and no recurrence during the 30-day hold. That finished outcome is the Held state.
+
+Done and Held artifacts are not scored.
+
+## Example index
+
+`lesson_metrics` scores the other artifacts. Defaults are configurable: stall line 14 days, activity target 8, team target 5, new-collaborator target 2, weights 0.4 / 0.3 / 0.3.
+
+Freshness is 100 on the day of the last milestone and falls in a straight line to 0 at the stall line. Activity score is the activity-event count divided by the activity target, capped at 100. Engagement score is the average of two capped shares: distinct teams divided by the team target, and new collaborators divided by the collaborator target. The index is `0.4 × freshness + 0.3 × activity score + 0.3 × engagement score`, clamped to 0–100.
+
+A bad weight, target, or date raises `AttentionConfigInvalid` or `AttentionInputInvalid`. A handoff whose function is not in the map raises `UnknownHandoffFunction`. A handoff whose team does not match the map raises `HandoffTeamMismatch`.
 
 ## Example file
 
