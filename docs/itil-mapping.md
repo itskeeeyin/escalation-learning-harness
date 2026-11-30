@@ -98,6 +98,8 @@ The 2 p.m. Pacific customer update and the 30-day recurrence review are example 
 
 Measure is the continual improvement view of this case. The influence scorecard compares an example baseline with this practice quarter: acceptance, implementation, verification, and repeats. A repeat reopens the lesson. Verifying the revised proof does not erase the repeat. That is the improvement loop: identify, control, change, confirm it worked, and check whether it held.
 
+The example lesson events can also be read as a graph of people, teams, and handoffs. [Lesson attention](lesson-attention.md) exports that graph as Cypher and GraphML. Centrality and communities are calculated in Python, and the files are labeled example data.
+
 ## Where the records show up
 
 The practice UI keeps the incident, the problem, the known error, and the change states next to the case. **Export JSON** writes `records` (incident, problem, known_error, known_error_database), `changes`, and `handoffs`. The [ServiceNow sample](integrations.md) shows the same story as incident → problem → change on labeled fixtures.
