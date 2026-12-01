@@ -24,7 +24,7 @@ python3 scripts/make_escalation_to_incident_charts.py
 python3 scripts/make_incident_graph_chart.py
 ```
 
-The page is light and the type is Inter. A missing Inter install stops with `IncidentChartFontMissing` or `IncidentGraphChartFontMissing`. A missing or unlabeled example file stops with `IncidentChartInputInvalid` or `IncidentGraphUnlabeled`.
+The page is light and the type is Inter (bundled with open-diagram). The figures are drawn with open-diagram and rasterized with cairosvg. Chrome is not used; a hung headless Chrome run is `ChromeHeadlessDidNotFinish`. A missing open-diagram install stops with `OpenDiagramMissing`. A missing cairosvg install stops with `CairoSvgMissing`. A missing or unlabeled example file stops with `IncidentChartInputInvalid` or `IncidentGraphUnlabeled`.
 
 `lesson_graph.incident_graph_from_example` builds the graph from the same example file. Linked tickets with a complete signature cluster on one shared component node and are children of INC-441. TCK-18390 stays unlinked and off the component because shared-infra fields were not captured. A missing incident id stops with `IncidentNodeMissing`. Missing shared-infra fields stop with `SharedComponentMissing`. An unlabeled file stops with `IncidentGraphUnlabeled`. A missing or incomplete ticket list stops with `IncidentGraphIncomplete`. The file, the graph, and the figure are example data.
 

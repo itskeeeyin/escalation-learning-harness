@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "scripts"))
 CHARTS = (
     "escalation-to-incident-swimlane.png",
     "escalation-to-incident-funnel.png",
@@ -50,6 +51,15 @@ def charts_module():
 def matplotlib_ready():
     try:
         import matplotlib  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def diagram_deps_ready():
+    try:
+        import open_diagram  # noqa: F401
+        import cairosvg  # noqa: F401
     except ImportError:
         return False
     return True
@@ -102,14 +112,11 @@ class EscalationToIncidentTests(unittest.TestCase):
                 self.mod.load_example(unlabeled)
             self.assertEqual(label.exception.failure_class, "IncidentChartInputInvalid")
             self.assertIn("EXAMPLE DATA", str(label.exception))
-        if not matplotlib_ready():
-            if os.environ.get("CI"):
-                self.fail("matplotlib is required in CI. Install requirements-dev.txt.")
-            return
-        with self.assertRaises(self.mod.IncidentChartFontMissing) as font:
-            self.mod.register_inter(directories=[Path("/tmp/no-inter-fonts")])
-        self.assertEqual(font.exception.failure_class, "IncidentChartFontMissing")
-        self.assertIn("Inter", str(font.exception))
+        from diagram_render import CairoSvgMissing, OpenDiagramMissing
+
+        self.assertEqual(OpenDiagramMissing("x").failure_class, "OpenDiagramMissing")
+        self.assertEqual(CairoSvgMissing("x").failure_class, "CairoSvgMissing")
+        self.assertIn("ChromeHeadlessDidNotFinish", (ROOT / "scripts" / "diagram_render.py").read_text(encoding="utf-8"))
 
     def test_docs_embed_the_charts_as_example_data(self):
         doc = DOCS.read_text(encoding="utf-8")
@@ -160,19 +167,24 @@ class EscalationToIncidentTests(unittest.TestCase):
 
     def test_script_uses_the_light_style(self):
         source = (ROOT / "scripts" / "make_escalation_to_incident_charts.py").read_text(encoding="utf-8")
-        self.assertIn('PAGE = "#f6f7fb"', source)
-        self.assertIn('"font.family": "Inter"', source)
-        self.assertIn('STAMP = "EXAMPLE DATA"', source)
+        shared = (ROOT / "scripts" / "diagram_render.py").read_text(encoding="utf-8")
+        self.assertIn('PAGE = "#f6f7fb"', shared)
+        self.assertIn("Inter", shared)
+        self.assertIn('STAMP = "EXAMPLE DATA"', shared)
+        self.assertIn("cairosvg", shared)
+        self.assertIn("png=False", shared)
+        self.assertIn("ChromeHeadlessDidNotFinish", shared)
         for color in (self.mod.BLUE, self.mod.PURPLE, self.mod.GREEN, self.mod.ORANGE):
-            self.assertIn(color, source)
+            self.assertIn(color, shared)
         for color in DARK:
             self.assertNotIn(color, source)
+            self.assertNotIn(color, shared)
 
     def test_generator_writes_pngs(self):
-        if not matplotlib_ready():
+        if not diagram_deps_ready():
             if os.environ.get("CI"):
-                self.fail("matplotlib is required in CI. Install requirements-dev.txt.")
-            self.skipTest("matplotlib is not installed. pip install -r requirements-dev.txt")
+                self.fail("open-diagram and cairosvg are required in CI. Install requirements-dev.txt.")
+            self.skipTest("open-diagram or cairosvg is not installed. pip install -r requirements-dev.txt")
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run(
                 [sys.executable, "scripts/make_escalation_to_incident_charts.py", "--out", tmp],
