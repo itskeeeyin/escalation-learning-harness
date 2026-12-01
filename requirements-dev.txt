@@ -1,5 +1,11 @@
-# Optional developer dependency for scripts/make_charts.py and scripts/make_attention_charts.py.
+# Optional developer dependency for the chart and diagram scripts.
 # The demo, the scorecard, and the other checks use the Python standard library only.
 # Install with: python3 -m pip install -r requirements-dev.txt
+#
+# open-diagram and cairosvg are used to redraw diagrams. PNG export uses
+# cairosvg, not Chrome (ChromeHeadlessDidNotFinish). matplotlib is still
+# used for the attention and velocity data charts.
 matplotlib>=3.8,<4
 numpy>=1.26
+open-diagram>=0.6.2,<0.7
+cairosvg>=2.7
